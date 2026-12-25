@@ -1,6 +1,9 @@
 export const versao = i => i.mudou ?? i.criado
 
-// Une o que está no navegador com o que está na nuvem. Nada é apagado: arquivar é só um campo.
+// Excluir de vez apaga o conteúdo e deixa só a marca: sem ela, outro navegador traria o item de volta.
+export const excluido = (i, agora = Date.now()) => ({ id: i.id, criado: i.criado, mudou: agora, arquivado: true, apagado: true })
+
+// Une o que está no navegador com o que está na nuvem. Nenhuma linha some: arquivar e excluir são campos.
 export function juntar(local, remoto) {
   const itens = new Map(remoto.itens.map(i => [i.id, i]))
   for (const i of local.itens) {

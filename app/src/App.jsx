@@ -5,17 +5,26 @@ import Hoje from './Hoje.jsx'
 import Mente from './Mente.jsx'
 import Cofre from './Cofre.jsx'
 import Financas from './Financas.jsx'
+import Ajustes from './Ajustes.jsx'
+import { supabase } from './supabase.js'
+import { excluido } from './juntar.js'
 import { useFinancas } from './useFinancas.js'
 import Barra from './Barra.jsx'
 import Icone from './Icone.jsx'
 
-const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre'], ['financas', 'financas', 'Finanças']]
+const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre'], ['financas', 'financas', 'Finanças'], ['ajustes', 'perfil', 'Perfil e configurações']]
 
 export default function App() {
   const [db, setDb, erro] = useMemoria()
   const [tela, setTela] = useState('hoje')
   const [barra, setBarra] = useState(false)
   const [foco, setFoco] = useState(null)
+  const [usuario, setUsuario] = useState(null)
+  useEffect(() => {
+    if (!supabase) return
+    const { data } = supabase.auth.onAuthStateChange((_, s) => setUsuario(s?.user ?? null))
+    return () => data.subscription.unsubscribe()
+  }, [])
   // só mudança dentro de startTransition anima
   const ir = id => startTransition(() => setTela(id))
 
@@ -47,6 +56,7 @@ export default function App() {
 
   // mesma lista enquanto os itens não mudam, para a Mente não remontar o mapa à toa
   const ativos = useMemo(() => db.itens.filter(i => !i.arquivado), [db.itens])
+  const arquivados = db.itens.filter(i => i.arquivado && !i.apagado)
   const mudar = (id, campos) => setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === id ? { ...i, ...campos, mudou: Date.now() } : i)) }))
 
   const comVolta = (aviso, id, campos, antes) => {
@@ -55,6 +65,12 @@ export default function App() {
   }
   const arquivar = item => comVolta('Arquivado.', item.id, { arquivado: true }, { arquivado: false })
   const concluirData = item => comVolta('Data marcada como feita.', item.id, { prazo: null }, { prazo: item.prazo })
+
+  const restaurar = item => mudar(item.id, { arquivado: false })
+  const excluir = item => {
+    setVolta(null) // um Desfazer pendente traria de volta um item vazio
+    setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === item.id ? excluido(i) : i)) }))
+  }
 
   function guardar(texto, area, palpite, ensinar) {
     const item = { id: crypto.randomUUID(), texto: limpar(texto), original: texto, area, criado: Date.now(), prazo: prazo(texto), forca: 0 }
@@ -81,10 +97,11 @@ export default function App() {
 
       {/* as telas são vizinhas, sem hierarquia: esmaecem, sem deslizar para os lados */}
       <ViewTransition key={tela} enter="entra" exit="sai" default="none">
-      {tela === 'hoje' && <Hoje financas={financas.dados} oculto={oculto} db={db} ativos={ativos} concluirData={concluirData} setDb={setDb} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
+      {tela === 'hoje' && <Hoje nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} db={db} ativos={ativos} concluirData={concluirData} setDb={setDb} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} />}
       {tela === 'cofre' && <Cofre itens={ativos} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} />}
+      {tela === 'ajustes' && <Ajustes usuario={usuario} oculto={oculto} alternar={alternar} arquivados={arquivados} restaurar={restaurar} excluir={excluir} />}
       </ViewTransition>
 
       <div role="status">

@@ -16,7 +16,7 @@ function Cartao({ rotulo, titulo, detalhe, children }) {
   )
 }
 
-export default function Hoje({ financas, oculto, db, ativos, concluirData, setDb, ir, abrirBarra, verNaMente }) {
+export default function Hoje({ nome, financas, oculto, db, ativos, concluirData, setDb, ir, abrirBarra, verNaMente }) {
   const [km, setKm] = useState('')
   const hora = new Date().getHours()
   const proximo = ativos.filter(i => i.prazo).sort((a, b) => a.prazo - b.prazo)[0]
@@ -38,7 +38,7 @@ export default function Hoje({ financas, oculto, db, ativos, concluirData, setDb
     <main className="hoje">
       <div>
         <span className="apagado">{dia(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-        <h1>{hora < 12 ? 'Bom dia.' : hora < 18 ? 'Boa tarde.' : 'Boa noite.'}<br /><em>Que bom te ver.</em></h1>
+        <h1>{hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'}{nome && `, ${nome}`}.<br /><em>Que bom te ver.</em></h1>
 
         <div className="cartoes">
           {proximo ? (

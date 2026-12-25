@@ -178,3 +178,20 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 /* onde há a transição, ela substitui o surgir das telas; o cofre mantém o dele ao destrancar */
 @supports (view-transition-class:a) { main:not(.cofre) { animation:none } }
 @media (prefers-reduced-motion:reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none !important } }
+
+/* perfil e configurações, em uma tela só: apenas a lista de arquivados rola */
+.ajustes { display:grid; grid-template-columns:minmax(0, 420px) minmax(0, 720px); justify-content:space-between; gap:40px; height:100vh; padding:48px 56px 112px 100px }
+.coluna { display:flex; flex-direction:column; gap:18px; min-height:0; overflow:auto }
+.ajustes .cartao { min-height:0; align-items:stretch }
+.ajustes .cartao > button { align-self:flex-start; margin-top:0 }
+.ajustes .nome { display:flex; flex-direction:column; gap:6px; margin:0; font-weight:500 }
+.ajustes .nome input { flex:1; width:auto }
+.ajustes [role=status]:empty { display:none }
+.arquivo-morto { display:flex; flex-direction:column; gap:10px; min-height:0; margin-top:88px; padding:24px }
+.arquivo-morto h2 { font-size:28px; padding:0 10px }
+.rolagem { flex:1; min-height:0; overflow:auto }
+.arquivo { display:flex; align-items:center; gap:10px; padding:10px }
+.arquivo span { flex:1; min-width:0; display:flex; flex-direction:column }
+.arquivo b { font-weight:500; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
+@media (max-width:1150px) { .ajustes { grid-template-columns:minmax(0, 340px) minmax(0, 1fr); gap:24px; padding-left:40px; padding-right:32px } }
+@media (max-height:760px) { .ajustes { padding-top:28px; padding-bottom:96px } .ajustes .coluna { gap:12px } .arquivo-morto { margin-top:96px; padding:16px } }
