@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { Captcha, captcha } from './Entrar.jsx'
 import { PALPITES } from './entender.js'
 import { lerValor, hoje, problemaNoDocumento } from './contas.js'
 import Icone from './Icone.jsx'
+import { reduzir } from './foto.js'
+import { confirmar } from './confirmar.js'
 
 const FILTROS = ['Tudo', 'Pix', 'Documentos']
 const PASTA = 'stash-cofre'
@@ -61,6 +63,21 @@ function Aberto({ areas, trancar }) {
   const [erroForm, setErroForm] = useState('')
   const [novo, setNovo] = useState(false) // no celular o formulário abre por cima
 
+  const formulario = useRef(null)
+  const camera = useRef(null)
+
+  // a foto entra no mesmo campo de arquivo do formulário, que abre já preenchido
+  function fotografada(e) {
+    const [foto] = e.target.files
+    if (!foto) return
+    const caixa = new DataTransfer()
+    caixa.items.add(foto)
+    formulario.current.elements.arquivo.files = caixa.files
+    e.target.value = ''
+    setErroForm('')
+    setNovo(true)
+  }
+
   const carregar = async () => {
     // shortcut: a API devolve até 1000 registros; paginar quando chegar perto disso.
     try {
@@ -75,15 +92,17 @@ function Aberto({ areas, trancar }) {
     e.preventDefault()
     const form = e.currentTarget
     const f = new FormData(form)
-    const arquivo = f.get('arquivo')
+    const escolhido = f.get('arquivo')
     const valor = f.get('valor').trim()
+    setOcupado(true)
+    const arquivo = await reduzir(escolhido)
     const problema = problemaNoDocumento(valor, arquivo)
     if (problema) {
+      setOcupado(false)
       form.elements[problema[0]].focus()
       return setErroForm(problema[1])
     }
     const cents = valor ? lerValor(valor) : null
-    setOcupado(true)
     setErroForm('')
     try {
       const { user } = ok(await supabase.auth.getSession()).session
@@ -118,7 +137,7 @@ function Aberto({ areas, trancar }) {
   }
 
   async function apagar(doc) {
-    if (!confirm(`Apagar "${doc.titulo}" e o arquivo? Não dá para desfazer.`)) return
+    if (!(await confirmar('Apagar documento?', `“${doc.titulo}” e o arquivo serão apagados. Não dá para desfazer.`, 'Apagar'))) return
     setErro('')
     try {
       ok(await supabase.storage.from(PASTA).remove([doc.caminho]))
@@ -141,7 +160,11 @@ function Aberto({ areas, trancar }) {
         {FILTROS.map(x => <button key={x} className={'item ' + (x === filtro ? 'claro' : 'sel')} aria-pressed={x === filtro} onClick={() => setFiltro(x)}>{x}</button>)}
         <button className="item sel" onClick={trancar}>Trancar</button>
       </div>
-      <button className="item claro so-celular" onClick={() => setNovo(true)}>Guardar documento</button>
+      <div className="so-celular captura">
+        <button className="item claro" onClick={() => camera.current.click()}>Fotografar</button>
+        <button className="item sel" onClick={() => { setNovo(true); formulario.current.elements.arquivo.click() }}>Escolher arquivo</button>
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={fotografada} />
+      </div>
       <div className="lista">
         {erro && <p role="alert">{erro}</p>}
         {docs && !lista.length && <p className="apagado">Nada guardado aqui ainda.</p>}
@@ -168,7 +191,7 @@ function Aberto({ areas, trancar }) {
       </div>
       </section>
       <aside className={novo ? 'aberta' : ''}>
-        <form className="painel novo" onSubmit={guardar}>
+        <form ref={formulario} className="painel novo" onSubmit={guardar}>
           <h2>Guardar documento</h2>
           <label>Nome<input name="titulo" required maxLength={120} placeholder="Pix da oficina" /></label>
           <label>Arquivo<input name="arquivo" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" /></label>

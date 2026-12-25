@@ -223,6 +223,8 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
   .dock { justify-content:space-between; padding:6px 14px }
   .dock .ponto { width:46px; height:46px }
   .so-celular { display:block; flex:none }
+  .so-celular.captura { display:flex; gap:8px }
+  .captura .item { flex:1 }
   input, select { font-size:16px }
 
   .hoje { display:flex; flex-direction:column; gap:20px; min-height:100dvh; padding:28px 18px 160px }
@@ -268,3 +270,15 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 
   .volta { width:max-content; max-width:calc(100vw - 24px) }
 }
+
+/* pergunta antes de apagar */
+.pergunta { width:min(420px, calc(100vw - 32px)); padding:30px 28px 24px; color:var(--texto); text-align:center }
+.pergunta[open] { animation:surgir .35s cubic-bezier(.2,1.4,.4,1) }
+.pergunta::backdrop { background:#000a; backdrop-filter:blur(9px) }
+.pergunta .bolha { display:grid; place-items:center; width:72px; height:72px; margin:0 auto 18px; color:var(--rosa); border-radius:43% 57% 61% 39% / 49% 45% 55% 51%; background:#ffc7ec14; border:1px solid #ffc7ec55; box-shadow:0 0 40px #ffc7ec33 }
+.pergunta .bolha svg { width:30px; height:30px }
+.pergunta h2 { font-size:28px }
+.pergunta p { margin:10px 0 22px; color:var(--apagado); overflow-wrap:anywhere }
+.pergunta form { display:flex; gap:10px }
+.pergunta .item { flex:1 }
+.perigo { background:var(--rosa); color:var(--fundo) }

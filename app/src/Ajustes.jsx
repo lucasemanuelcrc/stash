@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { resumo } from './juntar.js'
+import { confirmar } from './confirmar.js'
 
 const BREVE = ['Foto de perfil', 'Cores por área', 'Lembretes de datas', 'Stash no celular', 'Cofre mais forte', 'Assistente']
 const CORES = [['lavanda', 'Lavanda'], ['rosa', 'Rosa']]
@@ -52,7 +53,7 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
     URL.revokeObjectURL(url)
   }
 
-  const apagar = i => confirm(`Excluir “${i.texto.slice(0, 80)}” de vez? Não dá para desfazer.`) && excluir(i)
+  const apagar = async i => (await confirmar('Excluir de vez?', `“${i.texto.slice(0, 120)}” será apagado. Não dá para desfazer.`, 'Excluir')) && excluir(i)
 
   return (
     <main className={'perfil ' + cor}>
