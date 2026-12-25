@@ -106,3 +106,13 @@ button:not(:disabled, .portal):active { translate:0; scale:.96 }
 .sair { position:fixed; z-index:2; right:36px; top:76px }
 body:has(.entrar) { min-width:0 }
 .entrar { max-width:calc(100vw - 32px) }
+
+.financas { display:flex; flex-direction:column; align-items:flex-start; gap:18px; padding:80px 56px 150px 100px; max-width:1300px }
+.financas .linha { gap:20px }
+.painel-financas { display:grid; grid-template-columns:1fr 1fr; gap:22px; width:100% }
+.financas .cartao { align-items:stretch }
+.financas .par { display:flex; justify-content:space-between; gap:16px; color:var(--texto); font-size:15px }
+.financas .par em { margin-left:10px; font-style:normal; font-size:12px; font-weight:600 }
+.financas em.overdue { color:var(--rosa) }
+progress { width:100%; height:8px; accent-color:var(--lavanda) }
+@media (max-width:1000px) { .painel-financas { grid-template-columns:1fr } }

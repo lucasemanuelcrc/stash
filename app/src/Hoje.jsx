@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { aPagar, hoje } from './contas.js'
+import { dinheiro, diaMes } from './Financas.jsx'
 
 const SEMANA = 7 * 864e5
 const dia = (t, op) => new Date(t).toLocaleDateString('pt-BR', op)
@@ -14,12 +16,15 @@ function Cartao({ rotulo, titulo, detalhe, children }) {
   )
 }
 
-export default function Hoje({ db, ativos, mudar, setDb, ir, abrirBarra, verNaMente }) {
+export default function Hoje({ financas, oculto, db, ativos, mudar, setDb, ir, abrirBarra, verNaMente }) {
   const [km, setKm] = useState('')
   const hora = new Date().getHours()
   const proximo = ativos.filter(i => i.prazo).sort((a, b) => a.prazo - b.prazo)[0]
   const esquecido = ativos.filter(i => Date.now() - i.criado > SEMANA).sort((a, b) => a.criado - b.criado)[0]
   const temMoto = ativos.some(i => i.area === 'Moto')
+
+  // atrasada ou vencendo em até 7 dias
+  const fatura = financas && aPagar(financas).find(i => i.status !== 'future' && (Date.parse(i.effective_due_on) - Date.parse(hoje())) / 864e5 <= 7)
 
   function salvarKm(e) {
     e.preventDefault()
@@ -65,9 +70,15 @@ export default function Hoje({ db, ativos, mudar, setDb, ir, abrirBarra, verNaMe
             <Cartao rotulo="ESQUECIDO" titulo="Nada esquecido" detalhe="O que ficar parado por uma semana volta aqui." />
           )}
 
-          <Cartao rotulo="COFRE" titulo="Fechado" detalhe="Comprovantes e documentos">
-            <button className="leve" onClick={() => ir('cofre')}>Ir ao cofre</button>
-          </Cartao>
+          {fatura ? (
+            <Cartao rotulo={fatura.status === 'overdue' ? 'FATURA ATRASADA' : 'FATURA'} titulo={dinheiro(fatura.remaining_cents, oculto)} detalhe={`${fatura.cartao} · vence ${diaMes(fatura.effective_due_on)}`}>
+              <button className="leve" onClick={() => ir('financas')}>Ver finanças</button>
+            </Cartao>
+          ) : (
+            <Cartao rotulo="COFRE" titulo="Fechado" detalhe="Comprovantes e documentos">
+              <button className="leve" onClick={() => ir('cofre')}>Ir ao cofre</button>
+            </Cartao>
+          )}
         </div>
       </div>
 

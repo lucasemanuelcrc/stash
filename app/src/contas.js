@@ -1,0 +1,79 @@
+// As mesmas contas do Wallet (saas/src/budget.ts e lines.ts), para os dois mostrarem o mesmo número.
+export const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+
+function somarMeses(data, n) {
+  const [a, m, d] = data.split('-').map(Number)
+  const ultimo = new Date(Date.UTC(a, m + n, 0)).getUTCDate()
+  return new Date(Date.UTC(a, m - 1 + n, Math.min(d, ultimo))).toISOString().slice(0, 10)
+}
+
+function diaNoMes(dia, data) {
+  const ultimo = new Date(Date.UTC(Number(data.slice(0, 4)), Number(data.slice(5, 7)), 0)).getUTCDate()
+  return `${data.slice(0, 7)}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`
+}
+
+// faturas que vencem no mês (pagas ou não) mais despesas das contas no mês
+export function gastoDoMes(f, mes) {
+  const faturas = f.faturas.filter(i => i.effective_due_on.startsWith(mes)).reduce((s, i) => s + Math.max(i.total_cents, 0), 0)
+  const despesas = -f.lancamentos.filter(e => e.kind === 'expense' && e.occurred_on.startsWith(mes)).reduce((s, e) => s + e.cents, 0)
+  return faturas + despesas
+}
+
+// custos fixos que ainda vão sair do orçamento deste mês
+export function comprometido(f, data) {
+  const mes = data.slice(0, 7)
+  return f.fixos
+    .filter(r => !r.paused_at && (!r.yearly_month || r.yearly_month === Number(data.slice(5, 7))))
+    .filter(r => !f.fixosFeitos.some(p => p.recurring_id === r.id && p.month.startsWith(mes)))
+    .filter(r => {
+      if (!r.card_id) return true
+      const c = f.cartoes.find(c => c.id === r.card_id)
+      return !!c && c.due_day > c.closing_day && diaNoMes(r.day, data) < diaNoMes(c.closing_day, data)
+    })
+    .reduce((s, r) => s + r.cents, 0)
+}
+
+// gasto do mês por categoria, do maior para o menor
+export function porCategoria(f, mes) {
+  const compras = new Map(f.compras.map(p => [p.id, p]))
+  const parcela = e => somarMeses(e.occurred_on, (e.installment ?? 1) - 1)
+  const total = new Map()
+  const somar = (categoria, cents) => {
+    const nome = categoria ?? 'Sem categoria'
+    total.set(nome, (total.get(nome) ?? 0) + cents)
+  }
+  for (const e of f.lancamentos) if (e.kind === 'expense' && e.occurred_on.startsWith(mes)) somar(e.category, -e.cents)
+
+  const noCartao = f.itensCartao.filter(e => ['purchase', 'refund', 'fee'].includes(e.kind))
+  const cancelamento = e => e.kind === 'refund' && e.description.startsWith('Cancelamento') && !!compras.get(e.purchase_id)?.canceled_at
+  const cat = e => compras.get(e.purchase_id)?.category
+  const cancelados = new Map()
+  for (const e of noCartao) {
+    if (cancelamento(e)) cancelados.set(e.purchase_id, [...(cancelados.get(e.purchase_id) ?? []), e])
+    else if ((e.kind === 'purchase' ? parcela(e) : e.occurred_on).startsWith(mes)) somar(cat(e), e.cents)
+  }
+  // o cancelamento devolve cada parcela futura no mês dela; o resto conta no dia em que foi feito
+  for (const [id, voltas] of cancelados) {
+    const [primeira] = voltas
+    let resta = -voltas.reduce((s, e) => s + e.cents, 0)
+    const futuras = noCartao
+      .filter(e => e.purchase_id === id && e.kind === 'purchase' && parcela(e).slice(0, 7) > primeira.occurred_on.slice(0, 7))
+      .sort((a, b) => b.installment - a.installment)
+    for (const p of futuras) {
+      const parte = Math.min(p.cents, Math.max(resta, 0))
+      if (parcela(p).startsWith(mes)) somar(cat(primeira), -parte)
+      resta -= parte
+    }
+    if (resta && primeira.occurred_on.startsWith(mes)) somar(cat(primeira), -resta)
+  }
+  return [...total].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+}
+
+// o que falta pagar, por vencimento
+export function aPagar(f) {
+  const ativos = new Map(f.cartoes.filter(c => !c.archived_at).map(c => [c.id, c.name]))
+  return f.faturas
+    .filter(i => ativos.has(i.card_id) && i.remaining_cents > 0)
+    .map(i => ({ ...i, cartao: ativos.get(i.card_id) }))
+    .sort((a, b) => a.effective_due_on.localeCompare(b.effective_due_on))
+}

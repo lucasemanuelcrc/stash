@@ -4,16 +4,25 @@ import { aprender, limpar, prazo } from './entender.js'
 import Hoje from './Hoje.jsx'
 import Mente from './Mente.jsx'
 import Cofre from './Cofre.jsx'
+import Financas from './Financas.jsx'
+import { useFinancas } from './useFinancas.js'
 import Barra from './Barra.jsx'
 import Icone from './Icone.jsx'
 
-const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre']]
+const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre'], ['financas', 'financas', 'Finanças']]
 
 export default function App() {
   const [db, setDb, erro] = useMemoria()
   const [tela, setTela] = useState('hoje')
   const [barra, setBarra] = useState(false)
   const [foco, setFoco] = useState(null)
+
+  const financas = useFinancas(tela)
+  const [oculto, setOculto] = useState(() => localStorage.getItem('stash-oculto') === '1')
+  const alternar = () => {
+    localStorage.setItem('stash-oculto', oculto ? '0' : '1')
+    setOculto(!oculto)
+  }
 
   useEffect(() => {
     const tecla = e => {
@@ -52,9 +61,10 @@ export default function App() {
       <span className="marca serif">Stash</span>
       {erro && <p className="alerta" role="alert">{erro}</p>}
 
-      {tela === 'hoje' && <Hoje db={db} ativos={ativos} mudar={mudar} setDb={setDb} ir={setTela} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
+      {tela === 'hoje' && <Hoje financas={financas.dados} oculto={oculto} db={db} ativos={ativos} mudar={mudar} setDb={setDb} ir={setTela} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} />}
       {tela === 'cofre' && <Cofre />}
+      {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} />}
 
       <div className="base">
         <button className="chamar painel" onClick={() => setBarra(true)}>
