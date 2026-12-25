@@ -84,7 +84,7 @@ export default function Portao({ children }) {
       <>
         <div className="luz um" />
         <div className="luz dois" />
-        <span className="marca serif">Stash</span>
+        <span className="marca serif">stash<i aria-hidden="true" /></span>
         <Formulario />
       </>
     )

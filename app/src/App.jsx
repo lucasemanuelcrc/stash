@@ -141,7 +141,7 @@ export default function App() {
     <>
       <div className="luz um" />
       <div className="luz dois" />
-      <span className="marca serif">Stash</span>
+      <span className="marca serif">stash<i aria-hidden="true" /></span>
       {erro && <p className="alerta" role="alert">{erro}</p>}
 
       {/* as telas são vizinhas, sem hierarquia: esmaecem, sem deslizar para os lados */}

@@ -20,7 +20,9 @@ kbd { font:600 12px Figtree; border:1px solid var(--borda); border-radius:8px; p
 .um { left:-140px; top:-160px; background:var(--lavanda) }
 .dois { right:-140px; bottom:-180px; background:var(--rosa); animation-duration:31s }
 @keyframes deriva { to { transform:translate(60px, 40px) scale(1.15) } }
-.marca { position:fixed; z-index:2; right:40px; top:30px; font-size:30px }
+.marca { position:fixed; z-index:2; right:40px; top:30px; font-size:34px; font-style:italic; font-weight:300; letter-spacing:-.02em }
+/* a marca: o ponto é uma bolinha da mente */
+.marca i { display:inline-block; width:.26em; height:.25em; margin-left:.08em; border-radius:52% 48% 60% 40% / 46% 58% 42% 54%; background:linear-gradient(135deg, #c9d4ff, #ffc7ec); box-shadow:0 0 .2em #c9d4ff88 }
 .alerta { position:fixed; z-index:3; top:12px; left:50%; translate:-50%; background:#5a1d2a; border-radius:20px; padding:10px 20px }
 
 .painel { background:var(--painel); border:1px solid var(--borda); border-radius:34px; box-shadow:0 30px 80px #000a, 0 0 50px #c9d4ff24 }
