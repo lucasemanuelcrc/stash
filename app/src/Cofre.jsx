@@ -1,61 +1,180 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase.js'
+import { Captcha, captcha } from './Entrar.jsx'
+import { PALPITES } from './entender.js'
+import { lerValor, hoje } from './contas.js'
 import Icone from './Icone.jsx'
 
-// shortcut: dados de exemplo e trava de demonstração; arquivos e trava real chegam com o Supabase.
-const EXEMPLOS = [
-  { mes: 'Dezembro', titulo: 'Pix da oficina', tipo: 'Pix', area: 'Moto', valor: 120 },
-  { mes: 'Dezembro', titulo: 'Pix da internet', tipo: 'Pix', area: 'Casa', valor: 99.9 },
-  { mes: 'Novembro', titulo: 'Curso de Python', tipo: 'Pix', area: 'Estudo', valor: 49 },
-  { mes: 'Novembro', titulo: 'Nota do capacete', tipo: 'Documentos', area: 'Moto', valor: 320 },
-]
-const FILTROS = ['Tudo', 'Pix', 'Documentos', 'Moto', 'Casa']
-const reais = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const FILTROS = ['Tudo', 'Pix', 'Documentos']
+const PASTA = 'stash-cofre'
+const reais = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const nomeMes = data => new Date(data + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 
-export default function Cofre() {
-  const [aberto, setAberto] = useState(false)
-  const [filtro, setFiltro] = useState('Tudo')
+const ok = ({ data, error }) => {
+  if (error) throw error
+  return data
+}
 
-  if (!aberto) {
-    return (
-      <main className="trancado">
-        <div className="anel"><Icone nome="cofre" /></div>
-        <h1>Seu cofre está fechado</h1>
-        <p className="apagado">Demonstração: ainda não há senha, digital nem arquivos de verdade.</p>
-        <button className="item claro" onClick={() => setAberto(true)}>Abrir cofre</button>
-      </main>
-    )
+// shortcut: a trava pede a senha só na tela; para o banco exigir também, usar MFA do Supabase.
+function Trancado({ abrir }) {
+  const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
+
+  async function conferir(e) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    setOcupado(true)
+    setErro('')
+    try {
+      const { user } = ok(await supabase.auth.getSession()).session
+      ok(await supabase.auth.signInWithPassword({ email: user.email, password: f.get('senha'), options: { captchaToken: f.get('cf-turnstile-response') || undefined } }))
+      abrir()
+    } catch (falha) {
+      setErro(falha.code === 'invalid_credentials' ? 'Senha não confere.' : 'Não consegui conferir agora. Tente de novo.')
+      setOcupado(false)
+      setTentativa(n => n + 1)
+    }
   }
 
-  const lista = EXEMPLOS.filter(e => filtro === 'Tudo' || e.tipo === filtro || e.area === filtro)
+  return (
+    <main className="trancado">
+      <div className="anel"><Icone nome="cofre" /></div>
+      <h1>Seu cofre está fechado</h1>
+      {supabase ? (
+        <form className="entrar painel" onSubmit={conferir}>
+          <label>Sua senha<input name="senha" type="password" required autoComplete="current-password" /></label>
+          {captcha && <Captcha key={tentativa} />}
+          {erro && <p role="alert">{erro}</p>}
+          <button className="item claro" disabled={ocupado}>{ocupado ? 'Conferindo…' : 'Abrir cofre'}</button>
+        </form>
+      ) : <p className="apagado">O cofre precisa do login, que não está configurado aqui.</p>}
+    </main>
+  )
+}
+
+function Aberto({ areas, trancar }) {
+  const [docs, setDocs] = useState(null)
+  const [filtro, setFiltro] = useState('Tudo')
+  const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+
+  const carregar = async () => {
+    // shortcut: a API devolve até 1000 registros; paginar quando chegar perto disso.
+    try {
+      setDocs(ok(await supabase.from('stash_docs').select('*').order('data', { ascending: false })))
+    } catch {
+      setErro('Não consegui abrir os documentos. Verifique a conexão.')
+    }
+  }
+  useEffect(() => { carregar() }, [])
+
+  async function guardar(e) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const f = new FormData(form)
+    const arquivo = f.get('arquivo')
+    const valor = f.get('valor').trim()
+    const cents = valor ? lerValor(valor) : null
+    if (valor && cents === null) return setErro('Não entendi o valor. Escreva como 1.234,56.')
+    if (arquivo.size > 10 * 1024 * 1024) return setErro('O arquivo passa de 10 MB.')
+    setOcupado(true)
+    setErro('')
+    try {
+      const { user } = ok(await supabase.auth.getSession()).session
+      const id = crypto.randomUUID()
+      const caminho = `${user.id}/${id}`
+      ok(await supabase.storage.from(PASTA).upload(caminho, arquivo, { contentType: arquivo.type }))
+      const { error } = await supabase.from('stash_docs').insert({ id, titulo: f.get('titulo').trim(), tipo: f.get('tipo'), area: f.get('area'), data: f.get('data'), valor_cents: cents, caminho })
+      if (error) {
+        await supabase.storage.from(PASTA).remove([caminho]) // não deixa arquivo solto
+        throw error
+      }
+      form.reset()
+      await carregar()
+    } catch {
+      setErro('Não consegui guardar. Só entram PDF, JPG, PNG ou WEBP de até 10 MB.')
+    }
+    setOcupado(false)
+  }
+
+  async function ver(doc) {
+    const aba = window.open('', '_blank') // abre já no clique, para o navegador não bloquear
+    try {
+      const { signedUrl } = ok(await supabase.storage.from(PASTA).createSignedUrl(doc.caminho, 60))
+      aba.opener = null
+      aba.location = signedUrl
+    } catch {
+      aba?.close()
+      setErro('Não consegui abrir o arquivo.')
+    }
+  }
+
+  async function apagar(doc) {
+    if (!confirm(`Apagar "${doc.titulo}" e o arquivo? Não dá para desfazer.`)) return
+    try {
+      ok(await supabase.storage.from(PASTA).remove([doc.caminho]))
+      ok(await supabase.from('stash_docs').delete().eq('id', doc.id))
+      await carregar()
+    } catch {
+      setErro('Não consegui apagar. Tente de novo.')
+    }
+  }
+
+  const lista = (docs ?? []).filter(d => filtro === 'Tudo' || d.tipo === filtro)
   return (
     <main className="cofre">
       <header>
         <h1>Cofre</h1>
-        <span className="apagado">Comprovantes e documentos · dados de exemplo</span>
+        <span className="apagado">Comprovantes e documentos, só seus.</span>
       </header>
       <div className="linha filtros" role="group" aria-label="Filtros">
-        {FILTROS.map(f => <button key={f} className={'item ' + (f === filtro ? 'claro' : 'sel')} aria-pressed={f === filtro} onClick={() => setFiltro(f)}>{f}</button>)}
-        <button className="item sel" onClick={() => setAberto(false)}>Trancar</button>
+        {FILTROS.map(x => <button key={x} className={'item ' + (x === filtro ? 'claro' : 'sel')} aria-pressed={x === filtro} onClick={() => setFiltro(x)}>{x}</button>)}
+        <button className="item sel" onClick={trancar}>Trancar</button>
       </div>
       <div>
-        {[...new Set(lista.map(e => e.mes))].map(mes => (
+        {erro && <p role="alert">{erro}</p>}
+        {docs && !lista.length && <p className="apagado">Nada guardado aqui ainda.</p>}
+        {[...new Set(lista.map(d => nomeMes(d.data)))].map(mes => (
           <section key={mes}>
             <h3 className="apagado">{mes}</h3>
-            {lista.filter(e => e.mes === mes).map(e => (
-              <div className="recibo" key={e.titulo}>
+            {lista.filter(d => nomeMes(d.data) === mes).map(d => (
+              <div className="recibo" key={d.id}>
                 <span className="ponto"><Icone nome="cofre" /></span>
-                <span><b className="serif">{e.titulo}</b><br /><small className="apagado">{e.area} · {e.tipo}</small></span>
-                <b>{reais(e.valor)}</b>
+                <span><b className="serif">{d.titulo}</b><br /><small className="apagado">{d.area} · {d.tipo}</small></span>
+                <b>{d.valor_cents === null ? '' : reais(d.valor_cents)}</b>
+                <span className="linha">
+                  <button className="leve" onClick={() => ver(d)}>Abrir</button>
+                  <button className="leve" onClick={() => apagar(d)}>Apagar</button>
+                </span>
               </div>
             ))}
           </section>
         ))}
       </div>
-      <div className="total painel">
-        <span className="apagado">Total na lista</span>
-        <strong className="serif">{reais(lista.reduce((s, e) => s + e.valor, 0))}</strong>
-        <span className="apagado">{lista.length} comprovante(s)</span>
-      </div>
+      <aside>
+        <form className="total painel novo" onSubmit={guardar}>
+          <h2>Guardar documento</h2>
+          <label>Nome<input name="titulo" required maxLength={120} placeholder="Pix da oficina" /></label>
+          <label>Arquivo<input name="arquivo" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" /></label>
+          <label>Tipo<select name="tipo"><option>Pix</option><option>Documentos</option></select></label>
+          <label>Área<select name="area">{areas.map(a => <option key={a}>{a}</option>)}</select></label>
+          <label>Valor (opcional)<input name="valor" inputMode="decimal" placeholder="120,00" /></label>
+          <label>Data<input name="data" type="date" required defaultValue={hoje()} /></label>
+          <button className="item claro" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar no cofre'}</button>
+        </form>
+        <div className="total painel">
+          <span className="apagado">Total na lista</span>
+          <strong className="serif">{reais(lista.reduce((s, d) => s + (d.valor_cents ?? 0), 0))}</strong>
+          <span className="apagado">{lista.length} documento(s)</span>
+        </div>
+      </aside>
     </main>
   )
+}
+
+export default function Cofre({ itens }) {
+  const [aberto, setAberto] = useState(false) // sair da tela já tranca
+  const areas = [...new Set([...itens.map(i => i.area), ...Object.keys(PALPITES)])]
+  return aberto ? <Aberto areas={areas} trancar={() => setAberto(false)} /> : <Trancado abrir={() => setAberto(true)} />
 }

@@ -63,7 +63,7 @@ export default function App() {
 
       {tela === 'hoje' && <Hoje financas={financas.dados} oculto={oculto} db={db} ativos={ativos} mudar={mudar} setDb={setDb} ir={setTela} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} />}
-      {tela === 'cofre' && <Cofre />}
+      {tela === 'cofre' && <Cofre itens={ativos} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} />}
 
       <div className="base">

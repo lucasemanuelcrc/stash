@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aPagar, comprometido, gastoDoMes, porCategoria } from './contas.js'
+import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor } from './contas.js'
 
 const item = (o) => ({ kind: 'purchase', description: 'x', installment: 1, ...o })
 const f = {
@@ -22,4 +22,10 @@ test('mesmas regras do Wallet: pagamento não é gasto, parcela cai no mês dela
   assert.deepEqual(porCategoria(f, '2026-12'), [['Casa', 1000], ['Moto', 700]])
   assert.equal(comprometido(f, '2026-12-15'), 900)
   assert.equal(aPagar(f)[0].remaining_cents, 2000)
+})
+
+test('valor digitado vira centavos, e o que é duvidoso é recusado', () => {
+  assert.equal(lerValor('R$ 1.234,5'), 123450)
+  assert.equal(lerValor('120'), 12000)
+  assert.equal(lerValor('12.50'), null)
 })

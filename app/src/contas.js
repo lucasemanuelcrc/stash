@@ -77,3 +77,9 @@ export function aPagar(f) {
     .map(i => ({ ...i, cartao: ativos.get(i.card_id) }))
     .sort((a, b) => a.effective_due_on.localeCompare(b.effective_due_on))
 }
+
+// "1.234,56" (com ou sem R$) em centavos; null quando não dá para ter certeza
+export function lerValor(texto) {
+  const m = /^(\d{1,3}(?:\.\d{3}){0,2}|\d{1,9})(?:,(\d{1,2}))?$/.exec(texto.replace(/R\$|\s/g, ''))
+  return m ? Number(m[1].replaceAll('.', '')) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : null
+}

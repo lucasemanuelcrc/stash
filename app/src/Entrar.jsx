@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 
-const captcha = import.meta.env.VITE_TURNSTILE_SITE_KEY
+export const captcha = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
 const ERROS = {
   invalid_credentials: 'E-mail ou senha não conferem.',
@@ -9,7 +9,7 @@ const ERROS = {
   captcha_failed: 'A verificação de segurança não passou. Espere ela terminar e tente de novo.',
 }
 
-function Captcha() {
+export function Captcha() {
   const caixa = useRef(null)
   useEffect(() => {
     let id, saiu = false
