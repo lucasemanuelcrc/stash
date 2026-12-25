@@ -92,3 +92,30 @@ export function problemaNoDocumento(valor, arquivo) {
   if (arquivo.size > 10 * 1024 * 1024) return ['arquivo', 'O arquivo passa de 10 MB. Escolha um menor.']
   return null
 }
+
+// o que ainda vai vencer: faturas em aberto e a próxima data de cada custo fixo
+export function proximos(f, data) {
+  const faturas = aPagar(f).map(i => ({ id: i.id, data: i.effective_due_on, nome: `Fatura ${i.cartao}`, status: i.status, cents: i.remaining_cents }))
+  const fixos = []
+  for (const r of f.fixos.filter(r => !r.paused_at)) {
+    for (let k = 0; k <= 12; k++) {
+      const quando = diaNoMes(r.day, somarMeses(`${data.slice(0, 7)}-01`, k))
+      const mes = quando.slice(0, 7)
+      if (r.yearly_month && r.yearly_month !== Number(mes.slice(5))) continue
+      // este mês, o que já passou e não foi lançado continua aparecendo
+      if (f.fixosFeitos.some(p => p.recurring_id === r.id && p.month.startsWith(mes))) continue
+      fixos.push({ id: r.id, data: quando, nome: r.name, status: quando < data ? 'pendente' : 'fixo', cents: r.cents })
+      break
+    }
+  }
+  return [...faturas, ...fixos].sort((a, b) => a.data.localeCompare(b.data))
+}
+
+// os gastos mais recentes, de conta e de cartão
+export function ultimos(f, data, quantos = 5) {
+  const contas = f.lancamentos.filter(e => e.kind === 'expense')
+    .map(e => ({ id: e.id, data: e.occurred_on, nome: e.description, categoria: e.category, cents: -e.cents }))
+  const cartao = f.compras.filter(p => !p.deleted_at && !p.canceled_at)
+    .map(p => ({ id: p.id, data: p.purchased_on, nome: p.description, categoria: p.category, cents: p.total_cents }))
+  return [...contas, ...cartao].filter(g => g.data <= data).sort((a, b) => b.data.localeCompare(a.data)).slice(0, quantos)
+}

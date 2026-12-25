@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, problemaNoDocumento } from './contas.js'
+import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, problemaNoDocumento, proximos, ultimos } from './contas.js'
 
 const item = (o) => ({ kind: 'purchase', description: 'x', installment: 1, ...o })
 const f = {
@@ -36,4 +36,29 @@ test('cofre: aponta o campo com problema', () => {
   assert.equal(problemaNoDocumento('abc', pdf)[0], 'valor')
   assert.equal(problemaNoDocumento('10,00', { type: 'text/plain', size: 1 })[0], 'arquivo')
   assert.equal(problemaNoDocumento('', { ...pdf, size: 11 * 1024 * 1024 })[0], 'arquivo')
+})
+
+test('vem aí junta faturas e custos fixos, por data; o já lançado vai para o mês seguinte', () => {
+  const dados = {
+    cartoes: [{ id: 'c', name: 'Roxo', archived_at: null }],
+    faturas: [{ id: 'i', card_id: 'c', effective_due_on: '2027-01-10', remaining_cents: 900, status: 'open' }],
+    fixos: [
+      { id: 'a', name: 'Internet', day: 28, cents: 100 },
+      { id: 'b', name: 'Academia', day: 5, cents: 200 },
+      { id: 's', name: 'Seguro', day: 1, cents: 300, yearly_month: 3 },
+      { id: 'p', name: 'Pausado', day: 27, cents: 1, paused_at: 'x' },
+    ],
+    fixosFeitos: [{ recurring_id: 'b', month: '2026-12-01' }],
+  }
+  assert.deepEqual(proximos(dados, '2026-12-25').map(p => [p.nome, p.data]), [
+    ['Internet', '2026-12-28'], ['Academia', '2027-01-05'], ['Fatura Roxo', '2027-01-10'], ['Seguro', '2027-03-01'],
+  ])
+})
+
+test('últimos gastos: conta e cartão, sem cancelados, apagados ou futuros', () => {
+  const dados = {
+    lancamentos: [{ id: '1', kind: 'expense', occurred_on: '2026-12-20', description: 'Posto', cents: -40 }, { id: '2', kind: 'income', occurred_on: '2026-12-24', description: 'x', cents: 9 }, { id: '3', kind: 'expense', occurred_on: '2026-12-30', description: 'futuro', cents: -1 }],
+    compras: [{ id: '4', purchased_on: '2026-12-22', description: 'Mercado', total_cents: 48 }, { id: '5', purchased_on: '2026-12-23', description: 'c', total_cents: 1, canceled_at: 'x' }, { id: '6', purchased_on: '2026-12-23', description: 'd', total_cents: 1, deleted_at: 'x' }],
+  }
+  assert.deepEqual(ultimos(dados, '2026-12-25').map(g => [g.nome, g.cents]), [['Mercado', 48], ['Posto', 40]])
 })
