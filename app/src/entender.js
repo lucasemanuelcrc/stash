@@ -10,6 +10,8 @@ export const PALPITES = {
   Casa: 'casa mercado limpar aluguel',
 }
 const VAZIAS = new Set('para pra com uma uns das dos que sexta sabado domingo segunda terca quarta quinta hoje amanha preciso fazer tenho sobre quando mais novo nova'.split(' '))
+// dizem o que fazer, não de que assunto é: não valem como coisa aprendida
+const GENERICAS = new Set(['comprar', 'acabou', 'acabando'])
 export const DIAS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado']
 
 export const palavras = t =>
@@ -34,6 +36,7 @@ export function entender(texto, aprendido) {
   }
   const votos = {}
   for (const p of palavras(texto)) {
+    if (GENERICAS.has(p)) continue
     const a = Object.hasOwn(aprendido, p) ? aprendido[p] : null
     if (a) votos[a] = (votos[a] ?? 0) + 1
   }
@@ -48,7 +51,7 @@ export function aprender(aprendido, texto, area, palpite) {
   const todas = palavras(texto)
   const doPalpite = area === palpite ? todas.filter(p => PALPITES[area]?.split(' ').includes(p)) : []
   const novo = { ...aprendido }
-  for (const p of doPalpite.length ? doPalpite : todas) novo[p] = area
+  for (const p of doPalpite.length ? doPalpite : todas) if (!GENERICAS.has(p)) novo[p] = area
   return novo
 }
 

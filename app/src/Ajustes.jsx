@@ -3,7 +3,7 @@ import { supabase } from './supabase.js'
 import { resumo } from './juntar.js'
 import { confirmar } from './confirmar.js'
 
-const BREVE = ['Foto de perfil', 'Cores por área', 'Lembretes de datas', 'Stash no celular', 'Cofre mais forte', 'Assistente']
+const BREVE = ['Foto de perfil', 'Cores por área', 'Lembretes de datas', 'Cofre mais forte', 'Assistente']
 const CORES = [['lavanda', 'Lavanda'], ['rosa', 'Rosa']]
 
 function Janela({ titulo, fechar, children }) {

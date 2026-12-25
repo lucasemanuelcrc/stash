@@ -45,7 +45,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados }
     const calmo = matchMedia('(prefers-reduced-motion: reduce)')
     const cam = { x: 0, y: 0 }
     const arrasto = { x: 0, y: 0 }
-    let W, H, zoom, quadro, pego = null, ultimo = null, andou = 0, pinca = 0
+    let W, H, zoom, base, quadro, pego = null, ultimo = null, andou = 0, pinca = 0
     const dedos = new Map()
     const abertura = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1 }
     const ampliar = fator => { zoom = Math.max(0.35, Math.min(2.5, zoom * fator)) }
@@ -57,7 +57,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados }
       cv.width = W * d
       cv.height = H * d
       g.setTransform(d, 0, 0, d, 0, 0)
-      zoom = Math.max(W < 700 ? 0.5 : 0.6, Math.min(1.2, Math.min(W / 900, H / 760)))
+      zoom = base = Math.max(W < 700 ? 0.5 : 0.6, Math.min(1.2, Math.min(W / 900, H / 760)))
     }
     const naTela = n => ({ x: (n.x - cam.x) * zoom + W / 2, y: (n.y - cam.y) * zoom + H / 2 })
     const achar = (x, y) => grafo.current.nos.find(n => {
@@ -138,6 +138,9 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados }
         b.vx -= dx * f
         b.vy -= dy * f
       }
+      // parada, a mente cabe na tela: fora do título, da barra de baixo e com o nome inteiro nas bordas
+      const [lado, cima, baixo] = W < 700 ? [72, 120, 190] : [100, 90, 150]
+      const dentro = (v, de, ate) => Math.max(de, Math.min(ate, v))
       for (const n of nos) {
         if (n.eu || n === pego) {
           n.vx = n.vy = 0
@@ -145,8 +148,8 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados }
         }
         n.vx *= 0.85
         n.vy *= 0.85
-        n.x += n.vx
-        n.y += n.vy
+        n.x = dentro(n.x + n.vx, (lado - W / 2) / base, (W / 2 - lado) / base)
+        n.y = dentro(n.y + n.vy, (cima - H / 2) / base, (H / 2 - baixo) / base)
       }
       const aberto = nos.find(n => n.id && n.id === focoRef.current)
       // o cartão do pensamento fica à direita no computador e embaixo no celular
@@ -199,7 +202,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados }
         g.textAlign = 'center'
         g.fillStyle = n.eu ? '#0b0c0e' : '#f4f5f7'
         g.font = n.eu ? 'italic 300 20px Fraunces, Georgia, serif' : n.id ? '500 13px Figtree, sans-serif' : '300 22px Fraunces, Georgia, serif'
-        g.fillText(n.titulo.length > 24 ? n.titulo.slice(0, 23) + '…' : n.titulo, p.x, n.eu ? p.y + 7 : p.y + r + 20)
+        g.fillText(n.titulo.length > (W < 700 ? 18 : 24) ? n.titulo.slice(0, W < 700 ? 17 : 23) + '…' : n.titulo, p.x, n.eu ? p.y + 7 : p.y + r + 20)
       }
       g.globalAlpha = 1
       quadro = requestAnimationFrame(desenhar)

@@ -79,3 +79,8 @@ test('a semana traz atrasados e os próximos 7 dias, em ordem', () => {
   const itens = [item('longe', 35), item('nove', 33), item('sete', 32), item('atrasado', 20), item('sem', null), item('hoje', 25)]
   assert.deepEqual(daSemana(itens, new Date(2026, 11, 25, 9)).map(i => i.id), ['atrasado', 'hoje', 'sete'])
 })
+
+test('"comprar" não vira assunto aprendido, nem o que já estava guardado', () => {
+  assert.deepEqual(aprender({}, 'comprar café', 'Dinheiro', 'Dinheiro'), {})
+  assert.deepEqual(entender('comprar pão', { comprar: 'Dinheiro' }), { area: 'Dinheiro', certeza: false })
+})
