@@ -17,7 +17,7 @@ function Cartao({ rotulo, titulo, detalhe, children, repetido }) {
   )
 }
 
-export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunta, responder, concluirData, ir, abrirBarra, verNaMente }) {
+export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunta, responder, concluirData, semSenha, ir, abrirBarra, verNaMente }) {
   const hora = new Date().getHours()
   const semana = daSemana(ativos)
   // semana livre: mostra a próxima data que houver
@@ -83,7 +83,7 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
               <button className="leve" onClick={() => ir('financas')}>Ver finanças</button>
             </Cartao>
           ) : (
-            <Cartao repetido rotulo="COFRE" titulo="Fechado" detalhe="Comprovantes e documentos">
+            <Cartao repetido rotulo="COFRE" titulo={semSenha ? 'Sem senha' : 'Fechado'} detalhe="Comprovantes e documentos">
               <button className="leve" onClick={() => ir('cofre')}>Ir ao cofre</button>
             </Cartao>
           )}

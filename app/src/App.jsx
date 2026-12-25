@@ -32,6 +32,13 @@ export default function App() {
     if (location.search) history.replaceState(null, '', location.pathname)
   }, [])
   const [foco, setFoco] = useState(null)
+  // a tranca do cofre é desligada só neste navegador, e só para a conta que desligou
+  const [livre, setLivre] = useState(() => localStorage.getItem('stash-cofre-livre'))
+  const mudarTranca = semSenha => {
+    const v = semSenha ? usuario.id : ''
+    localStorage.setItem('stash-cofre-livre', v)
+    setLivre(v)
+  }
   const [alvo, setAlvo] = useState(null) // o que o Cofre deve abrir: { conta } ou { doc }
   const [usuario, setUsuario] = useState(null)
   useEffect(() => {
@@ -39,6 +46,7 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_, s) => setUsuario(s?.user ?? null))
     return () => data.subscription.unsubscribe()
   }, [])
+  const semSenha = !!usuario && livre === usuario.id
   // só mudança dentro de startTransition anima
   const ir = id => startTransition(() => setTela(id))
 
@@ -146,14 +154,14 @@ export default function App() {
 
       {/* as telas são vizinhas, sem hierarquia: esmaecem, sem deslizar para os lados */}
       <ViewTransition key={tela} enter="entra" exit="sai" default="none">
-      {tela === 'hoje' && <Hoje nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
+      {tela === 'hoje' && <Hoje semSenha={semSenha} nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} ligados={i => relacionados(i, ativos)} />}
       {tela === 'sei' && <Sei assuntos={assuntos} responder={responder} esquecer={excluir} arquivar={arquivar} verNaMente={verNaMente} />}
-      {tela === 'cofre' && <Cofre itens={ativos} alvo={alvo} contas={financas.dados ? pagas(financas.dados, hoje()) : []} porConta={porConta} ligar={ligar} desligar={doc => recibos.filter(r => r.doc === doc).forEach(excluir)} />}
+      {tela === 'cofre' && <Cofre semSenha={semSenha} itens={ativos} alvo={alvo} contas={financas.dados ? pagas(financas.dados, hoje()) : []} porConta={porConta} ligar={ligar} desligar={doc => recibos.filter(r => r.doc === doc).forEach(excluir)} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} porConta={porConta} irCofre={irCofre} />}
       {tela === 'ajustes' && (
         <Ajustes
-          usuario={usuario} itens={db.itens.filter(i => !i.tipo)} abrirSei={() => ir('sei')} arquivados={arquivados} restaurar={restaurar} excluir={excluir}
+          semSenha={semSenha} mudarTranca={mudarTranca} usuario={usuario} itens={db.itens.filter(i => !i.tipo)} abrirSei={() => ir('sei')} arquivados={arquivados} restaurar={restaurar} excluir={excluir}
           areas={[...new Set([...ativos.map(i => i.area), ...Object.keys(PALPITES)])]}
           oculto={oculto} alternar={alternar} telas={TELAS} inicio={inicio} mudarInicio={mudarInicio}
           padrao={padrao} mudarPadrao={mudarPadrao} sincronizado={sincronizado} erro={erro}

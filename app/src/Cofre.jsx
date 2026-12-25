@@ -18,7 +18,8 @@ const ok = ({ data, error }) => {
 }
 
 // shortcut: a trava pede a senha só na tela; para o banco exigir também, usar MFA do Supabase.
-function Trancado({ abrir }) {
+// confere a senha da conta: serve para abrir o cofre e para desligar a tranca
+export function PedirSenha({ abrir, acao = 'Abrir cofre' }) {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [tentativa, setTentativa] = useState(0)
@@ -40,17 +41,21 @@ function Trancado({ abrir }) {
   }
 
   return (
-    <main className="trancado">
-      <div className="anel"><Icone nome="cofre" /></div>
-      <h1>Seu cofre está fechado</h1>
-      {supabase ? (
         <form className="entrar painel" onSubmit={conferir}>
           <label>Sua senha<input name="senha" type="password" required autoComplete="current-password" /></label>
           {captcha && <Captcha key={tentativa} />}
           {erro && <p role="alert">{erro}</p>}
-          <button className="item claro" disabled={ocupado}>{ocupado ? 'Conferindo…' : 'Abrir cofre'}</button>
+          <button className="item claro" disabled={ocupado}>{ocupado ? 'Conferindo…' : acao}</button>
         </form>
-      ) : <p className="apagado">O cofre precisa do login, que não está configurado aqui.</p>}
+  )
+}
+
+function Trancado({ abrir }) {
+  return (
+    <main className="trancado">
+      <div className="anel"><Icone nome="cofre" /></div>
+      <h1>Seu cofre está fechado</h1>
+      {supabase ? <PedirSenha abrir={abrir} /> : <p className="apagado">O cofre precisa do login, que não está configurado aqui.</p>}
     </main>
   )
 }
@@ -168,7 +173,7 @@ function Aberto({ areas, trancar, alvo, contas, porConta, ligar, desligar }) {
       </header>
       <div className="linha filtros" role="group" aria-label="Filtros">
         {FILTROS.map(x => <button key={x} className={'item ' + (x === filtro ? 'claro' : 'sel')} aria-pressed={x === filtro} onClick={() => setFiltro(x)}>{x}</button>)}
-        <button className="item sel" onClick={trancar}>Trancar</button>
+        {trancar && <button className="item sel" onClick={trancar}>Trancar</button>}
       </div>
       <div className="so-celular captura">
         <button className="item claro" onClick={() => camera.current.click()}>Fotografar</button>
@@ -229,8 +234,8 @@ function Aberto({ areas, trancar, alvo, contas, porConta, ligar, desligar }) {
   )
 }
 
-export default function Cofre({ itens, ...ligacao }) {
+export default function Cofre({ itens, semSenha, ...ligacao }) {
   const [aberto, setAberto] = useState(false) // sair da tela já tranca
   const areas = [...new Set([...itens.map(i => i.area), ...Object.keys(PALPITES)])]
-  return aberto ? <Aberto areas={areas} trancar={() => setAberto(false)} {...ligacao} /> : <Trancado abrir={() => setAberto(true)} />
+  return aberto || semSenha ? <Aberto areas={areas} trancar={semSenha ? null : () => setAberto(false)} {...ligacao} /> : <Trancado abrir={() => setAberto(true)} />
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { resumo } from './juntar.js'
 import { confirmar } from './confirmar.js'
+import { PedirSenha } from './Cofre.jsx'
 
 const BREVE = ['Foto de perfil', 'Cores por área', 'Lembretes de datas', 'Cofre mais forte', 'Assistente']
 const CORES = [['lavanda', 'Lavanda'], ['rosa', 'Rosa']]
@@ -22,7 +23,7 @@ function Janela({ titulo, fechar, children }) {
   )
 }
 
-export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei }) {
+export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei, semSenha, mudarTranca }) {
   const [janela, setJanela] = useState(null)
   const [aviso, setAviso] = useState('')
   const dados = usuario?.user_metadata ?? {}
@@ -85,6 +86,12 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
             </select>
           </label>
           {usuario && (
+            <div className="lin"><span>Senha do cofre</span>
+              {/* ligar é direto; desligar pede a senha, para ninguém destrancar com o app aberto */}
+              <button className="leve" aria-label={semSenha ? 'Voltar a pedir a senha do cofre' : 'Desligar a senha do cofre'} onClick={() => (semSenha ? mudarTranca(false) : setJanela('tranca'))}>{semSenha ? 'Desligada' : 'Ligada'}</button>
+            </div>
+          )}
+          {usuario && (
             <div className="lin"><span>Cor do seu símbolo</span>
               <span className="linha">{CORES.map(([id, n]) => <button key={id} className={'cor ' + id} aria-label={n} aria-pressed={cor === id} onClick={() => salvar({ stash_cor: id })} />)}</span>
             </div>
@@ -126,6 +133,13 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
             {aviso && <p role="alert">{aviso}</p>}
             <button className="item claro">Salvar</button>
           </form>
+        </Janela>
+      )}
+
+      {janela === 'tranca' && (
+        <Janela titulo="Desligar a senha do cofre" fechar={() => setJanela(null)}>
+          <p className="apagado">Neste aparelho, quem estiver com o Stash aberto vai ver seus documentos. Dá para ligar de novo quando quiser.</p>
+          <PedirSenha acao="Desligar a senha" abrir={() => { mudarTranca(true); setJanela(null) }} />
         </Janela>
       )}
 

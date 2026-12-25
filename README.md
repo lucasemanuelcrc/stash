@@ -64,7 +64,7 @@ npm run build
 - Cada pessoa só enxerga os próprios registros e arquivos (Row Level Security).
 - O Stash **apenas lê** os dados financeiros; nunca grava no Wallet.
 - Os arquivos do Cofre ficam em um bucket privado e abrem por link temporário.
-- A tranca do Cofre é pedida pela tela. Para o banco também exigir, o próximo passo é a verificação em duas etapas.
+- A tranca do Cofre é pedida pela tela, e pode ser desligada em cada aparelho. Para o banco também exigir, o próximo passo é a verificação em duas etapas.
 
 ## Estrutura
 
