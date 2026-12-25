@@ -5,9 +5,9 @@ import { dinheiro, diaMes } from './Financas.jsx'
 const SEMANA = 7 * 864e5
 const dia = (t, op) => new Date(t).toLocaleDateString('pt-BR', op)
 
-function Cartao({ rotulo, titulo, detalhe, children }) {
+function Cartao({ rotulo, titulo, detalhe, children, repetido }) {
   return (
-    <article className="cartao">
+    <article className={'cartao' + (repetido ? ' repetido' : '')}>
       <small>{rotulo}</small>
       <h2>{titulo}</h2>
       {detalhe && <p>{detalhe}</p>}
@@ -57,7 +57,7 @@ export default function Hoje({ nome, financas, oculto, db, ativos, concluirData,
               </form>
             </Cartao>
           ) : (
-            <Cartao rotulo="UMA PERGUNTA" titulo="O que está na sua cabeça?">
+            <Cartao repetido rotulo="UMA PERGUNTA" titulo="O que está na sua cabeça?">
               <button className="leve" onClick={abrirBarra}>Guardar agora</button>
             </Cartao>
           )}
@@ -75,7 +75,7 @@ export default function Hoje({ nome, financas, oculto, db, ativos, concluirData,
               <button className="leve" onClick={() => ir('financas')}>Ver finanças</button>
             </Cartao>
           ) : (
-            <Cartao rotulo="COFRE" titulo="Fechado" detalhe="Comprovantes e documentos">
+            <Cartao repetido rotulo="COFRE" titulo="Fechado" detalhe="Comprovantes e documentos">
               <button className="leve" onClick={() => ir('cofre')}>Ir ao cofre</button>
             </Cartao>
           )}

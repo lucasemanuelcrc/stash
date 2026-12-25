@@ -19,6 +19,13 @@ export const limpar = t => t.replace(/https?:\/\/\S+|#[\p{L}\d]+/gu, '').replace
 
 export const link = t => t.match(/https?:\/\/\S+/)?.[0] ?? null
 
+// o que outro app mandou pelo "Compartilhar"; o mesmo link costuma vir repetido em dois campos
+export function compartilhado(busca) {
+  const p = new URLSearchParams(busca)
+  const partes = ['titulo', 'texto', 'url'].map(k => p.get(k)?.trim()).filter(Boolean)
+  return partes.filter((x, i) => !partes.some((y, j) => j !== i && y.includes(x) && (y !== x || j < i))).join(' ').slice(0, 3000)
+}
+
 export function entender(texto, aprendido) {
   const tag = texto.match(/#([\p{L}\d]+)/u)?.[1]
   if (tag) {

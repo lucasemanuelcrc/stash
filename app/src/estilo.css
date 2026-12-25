@@ -1,7 +1,7 @@
 /* Visual fechado: grafite com lavanda e rosa, vidro e formas orgânicas. */
 :root { --fundo:#0b0c0e; --texto:#f4f5f7; --apagado:#8e949e; --lavanda:#c9d4ff; --rosa:#ffc7ec; --borda:#ffffff24; --vidro:#ffffff0a; --painel:#15171cf0 }
 * { box-sizing:border-box }
-body { margin:0; min-height:100vh; min-width:900px; background:var(--fundo); color:var(--texto); font:16px/1.4 Figtree, system-ui, sans-serif }
+body { margin:0; min-height:100vh; background:var(--fundo); color:var(--texto); font:16px/1.4 Figtree, system-ui, sans-serif }
 h1, h2, h3, .serif { font-family:Fraunces, Georgia, serif; font-weight:300; margin:0 }
 h1 { font-size:clamp(44px, 4.6vw, 64px); line-height:1.04 }
 em { color:var(--lavanda) }
@@ -210,3 +210,61 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 .arquivo span { flex:1; min-width:0; display:flex; flex-direction:column }
 .arquivo b { font-weight:500; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
 @media (max-height:700px) { .perfil { padding-top:44px; padding-bottom:88px } .breve { padding:8px 18px } .perfil .lin { min-height:38px } }
+
+.so-celular { display:none }
+@media (min-width:701px) { body { min-width:900px } body:has(.entrar) { min-width:0 } }
+
+/* celular: uma coluna, barra ao alcance do polegar, formulários como folhas que sobem de baixo */
+@media (max-width:700px) {
+  .marca, .chamar kbd, .hoje .repetido, .recibo > .ponto { display:none }
+  h1, .hoje h1, .acervo h1, .topo h1 { font-size:34px }
+  .base { left:14px; right:14px; translate:none; bottom:calc(14px + env(safe-area-inset-bottom)); flex-direction:column; align-items:stretch; gap:8px }
+  .chamar { width:auto; height:54px }
+  .dock { justify-content:space-between; padding:6px 14px }
+  .dock .ponto { width:46px; height:46px }
+  .so-celular { display:block; flex:none }
+  input, select { font-size:16px }
+
+  .hoje { display:flex; flex-direction:column; gap:20px; min-height:100dvh; padding:28px 18px 160px }
+  .cartoes { grid-template-columns:1fr; gap:10px; margin-top:16px }
+  .cartao { min-height:0; padding:14px 16px; gap:6px; border-radius:24px }
+  .cartao h2 { font-size:19px }
+  .portal { align-self:center; width:170px; font-size:21px }
+
+  .mente header { left:18px; top:28px }
+  .cartao-lateral { left:12px; right:12px; top:auto; bottom:150px; width:auto; translate:none; padding:20px }
+  .cartao-lateral h2 { font-size:22px; max-height:22dvh }
+  .so-teclado:focus-within { left:18px; top:120px }
+
+  .trancado { padding:40px 18px 170px }
+  .anel { width:150px; height:150px; margin-bottom:20px }
+  .entrar { width:100%; padding:22px }
+
+  .comando { width:100%; max-width:100%; margin:auto 0 0; border-radius:34px 34px 0 0 }
+  .entrada input { font-size:20px }
+  .duvida h2 { font-size:24px }
+
+  .financas { padding:28px 18px 170px }
+
+  .cofre { display:flex; flex-direction:column; height:100dvh; padding:28px 18px 144px }
+  .acervo { flex:1; gap:10px }
+  .filtros { flex-wrap:nowrap; gap:6px }
+  .filtros .item { padding:0 12px; font-size:14px }
+  .recibo { grid-template-columns:1fr auto; gap:8px 12px; padding:12px 14px }
+  .recibo .linha { grid-column:1 / -1 }
+  .soma { padding:8px 18px }
+  .soma strong { font-size:22px; white-space:nowrap }
+  .cofre aside { display:none; padding:0 }
+  .cofre aside.aberta { display:flex; position:fixed; z-index:4; left:0; right:0; bottom:0; max-height:94dvh }
+  .novo { width:100%; padding:20px 18px; border-radius:30px 30px 0 0; background:#15171c }
+
+  .perfil { display:flex; flex-direction:column; height:auto; min-height:100dvh; padding:28px 18px 170px; gap:12px }
+  .topo { flex-wrap:wrap; gap:14px }
+  .eu { width:84px; font-size:40px }
+  .numeros { flex-wrap:wrap; gap:4px 14px }
+  .topo > .leve { margin-left:0 }
+  .perfil .cartoes { display:flex; flex-direction:column; gap:10px }
+  .perfil .cartao { overflow:visible }
+
+  .volta { width:max-content; max-width:calc(100vw - 24px) }
+}

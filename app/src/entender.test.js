@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { entender, aprender, prazo, limpar, link } from './entender.js'
+import { entender, aprender, prazo, limpar, link, compartilhado } from './entender.js'
 
 const frase = 'prova de banco de dados sexta'
 
@@ -30,4 +30,11 @@ test('datas, texto limpo e link', () => {
   assert.equal(limpar('https://a.com/x'), 'https://a.com/x')
   assert.equal(link('ver https://a.com/x agora'), 'https://a.com/x')
   assert.equal(link('javascript:alert(1)'), null)
+})
+
+test('compartilhado junta os campos sem repetir o link', () => {
+  const link = 'https://exemplo.com/reel/1'
+  assert.equal(compartilhado('?' + new URLSearchParams({ titulo: 'Óleo da moto', texto: 'veja ' + link, url: link })), 'Óleo da moto veja ' + link)
+  assert.equal(compartilhado('?' + new URLSearchParams({ texto: link, url: link })), link)
+  assert.equal(compartilhado(''), '')
 })

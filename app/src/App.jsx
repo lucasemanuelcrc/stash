@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useMemo, useState, ViewTransition } from 'react'
 import { useMemoria } from './memoria.js'
-import { PALPITES, aprender, limpar, prazo } from './entender.js'
+import { PALPITES, aprender, compartilhado, limpar, prazo } from './entender.js'
 import Hoje from './Hoje.jsx'
 import Mente from './Mente.jsx'
 import Cofre from './Cofre.jsx'
@@ -22,7 +22,11 @@ export default function App() {
   const mudarInicio = v => { localStorage.setItem('stash-inicio', v); setInicio(v) }
   const mudarPadrao = v => { localStorage.setItem('stash-area', v); setPadrao(v) }
   const [tela, setTela] = useState(inicio)
-  const [barra, setBarra] = useState(false)
+  const [recebido, setRecebido] = useState(() => compartilhado(location.search))
+  const [barra, setBarra] = useState(!!recebido) // compartilhado de outro app: já abre para guardar
+  useEffect(() => {
+    if (location.search) history.replaceState(null, '', location.pathname)
+  }, [])
   const [foco, setFoco] = useState(null)
   const [usuario, setUsuario] = useState(null)
   useEffect(() => {
@@ -140,7 +144,7 @@ export default function App() {
         </nav>
       </div>
 
-      {barra && <Barra padrao={padrao} db={db} ativos={ativos} guardar={guardar} fechar={() => setBarra(false)} verNaMente={verNaMente} />}
+      {barra && <Barra inicial={recebido} padrao={padrao} db={db} ativos={ativos} guardar={guardar} fechar={() => { setBarra(false); setRecebido('') }} verNaMente={verNaMente} />}
     </>
   )
 }

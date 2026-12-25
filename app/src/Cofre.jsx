@@ -59,6 +59,7 @@ function Aberto({ areas, trancar }) {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erroForm, setErroForm] = useState('')
+  const [novo, setNovo] = useState(false) // no celular o formulário abre por cima
 
   const carregar = async () => {
     // shortcut: a API devolve até 1000 registros; paginar quando chegar perto disso.
@@ -95,6 +96,7 @@ function Aberto({ areas, trancar }) {
         throw error
       }
       form.reset()
+      setNovo(false)
       await carregar()
     } catch {
       setErroForm('Não consegui guardar agora. Verifique a conexão e tente de novo.')
@@ -139,6 +141,7 @@ function Aberto({ areas, trancar }) {
         {FILTROS.map(x => <button key={x} className={'item ' + (x === filtro ? 'claro' : 'sel')} aria-pressed={x === filtro} onClick={() => setFiltro(x)}>{x}</button>)}
         <button className="item sel" onClick={trancar}>Trancar</button>
       </div>
+      <button className="item claro so-celular" onClick={() => setNovo(true)}>Guardar documento</button>
       <div className="lista">
         {erro && <p role="alert">{erro}</p>}
         {docs && !lista.length && <p className="apagado">Nada guardado aqui ainda.</p>}
@@ -164,7 +167,7 @@ function Aberto({ areas, trancar }) {
         <strong className="serif">{reais(lista.reduce((s, d) => s + (d.valor_cents ?? 0), 0))}</strong>
       </div>
       </section>
-      <aside>
+      <aside className={novo ? 'aberta' : ''}>
         <form className="painel novo" onSubmit={guardar}>
           <h2>Guardar documento</h2>
           <label>Nome<input name="titulo" required maxLength={120} placeholder="Pix da oficina" /></label>
@@ -175,6 +178,7 @@ function Aberto({ areas, trancar }) {
           <label>Data<input name="data" type="date" required defaultValue={hoje()} /></label>
           {erroForm && <p role="alert">{erroForm}</p>}
           <button className="item claro" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar no cofre'}</button>
+          <button type="button" className="leve so-celular" onClick={() => setNovo(false)}>Fechar</button>
         </form>
       </aside>
     </main>

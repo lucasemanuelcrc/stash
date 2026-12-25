@@ -45,7 +45,10 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
     const calmo = matchMedia('(prefers-reduced-motion: reduce)')
     const cam = { x: 0, y: 0 }
     const arrasto = { x: 0, y: 0 }
-    let W, H, zoom, quadro, pego = null, ultimo = null, andou = 0
+    let W, H, zoom, quadro, pego = null, ultimo = null, andou = 0, pinca = 0
+    const dedos = new Map()
+    const abertura = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1 }
+    const ampliar = fator => { zoom = Math.max(0.35, Math.min(2.5, zoom * fator)) }
 
     const medir = () => {
       const d = devicePixelRatio || 1
@@ -54,7 +57,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
       cv.width = W * d
       cv.height = H * d
       g.setTransform(d, 0, 0, d, 0, 0)
-      zoom = Math.max(0.6, Math.min(1.2, Math.min(W / 900, H / 760)))
+      zoom = Math.max(W < 700 ? 0.5 : 0.6, Math.min(1.2, Math.min(W / 900, H / 760)))
     }
     const naTela = n => ({ x: (n.x - cam.x) * zoom + W / 2, y: (n.y - cam.y) * zoom + H / 2 })
     const achar = (x, y) => grafo.current.nos.find(n => {
@@ -64,11 +67,24 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
 
     cv.onpointerdown = e => {
       cv.setPointerCapture(e.pointerId)
+      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (dedos.size === 2) { // dois dedos: aproximar, sem arrastar nem abrir nada
+        pinca = abertura()
+        pego = ultimo = null
+        return
+      }
       ultimo = { x: e.clientX, y: e.clientY }
       andou = 0
       pego = achar(e.offsetX, e.offsetY)
     }
     cv.onpointermove = e => {
+      if (dedos.has(e.pointerId)) dedos.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (dedos.size > 1) {
+        const agora = abertura()
+        ampliar(agora / pinca)
+        pinca = agora
+        return
+      }
       if (!ultimo) return void (cv.style.cursor = achar(e.offsetX, e.offsetY) ? 'pointer' : 'grab')
       const dx = e.clientX - ultimo.x
       const dy = e.clientY - ultimo.y
@@ -82,14 +98,18 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
         arrasto.y -= dy / zoom
       }
     }
-    cv.onpointerup = () => {
-      if (andou < 8) setFoco(pego?.id ?? null)
+    cv.onpointerup = e => {
+      dedos.delete(e.pointerId)
+      if (ultimo && andou < 8) setFoco(pego?.id ?? null)
       pego = ultimo = null
     }
-    cv.onpointercancel = () => { pego = ultimo = null }
+    cv.onpointercancel = e => {
+      dedos.delete(e.pointerId)
+      pego = ultimo = null
+    }
     const roda = e => {
       e.preventDefault()
-      zoom = Math.max(0.35, Math.min(2.5, zoom * (e.deltaY < 0 ? 1.1 : 0.9)))
+      ampliar(e.deltaY < 0 ? 1.1 : 0.9)
     }
     cv.addEventListener('wheel', roda, { passive: false })
 
@@ -129,7 +149,8 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
         n.y += n.vy
       }
       const aberto = nos.find(n => n.id && n.id === focoRef.current)
-      const alvo = aberto ? { x: aberto.x + 180 / zoom, y: aberto.y } : arrasto
+      // o cartão do pensamento fica à direita no computador e embaixo no celular
+      const alvo = !aberto ? arrasto : W < 700 ? { x: aberto.x, y: aberto.y + 150 / zoom } : { x: aberto.x + 180 / zoom, y: aberto.y }
       const passo = calmo.matches ? 1 : 0.07
       cam.x += (alvo.x - cam.x) * passo
       cam.y += (alvo.y - cam.y) * passo
@@ -209,7 +230,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
       <canvas ref={tela} role="img" aria-label="Mapa dos seus pensamentos" />
       <header>
         <h1>Sua mente</h1>
-        <span className="apagado">{itens.length ? `${areas} área(s) · ${itens.length} pensamento(s)` : 'Vazia por enquanto. Aperte Ctrl K e guarde algo.'}</span>
+        <span className="apagado">{itens.length ? `${areas} área(s) · ${itens.length} pensamento(s)` : 'Vazia por enquanto. Guarde algo pela barra de baixo.'}</span>
       </header>
       {/* caminho por teclado e leitor de tela: o canvas não é navegável */}
       <nav className="so-teclado" aria-label="Pensamentos">

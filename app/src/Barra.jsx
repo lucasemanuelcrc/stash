@@ -4,9 +4,10 @@ import Icone from './Icone.jsx'
 
 const Fala = window.SpeechRecognition || window.webkitSpeechRecognition
 
-export default function Barra({ padrao, db, ativos, guardar, fechar, verNaMente }) {
-  const [texto, setTexto] = useState('')
-  const [duvida, setDuvida] = useState(null)
+export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, verNaMente }) {
+  const [texto, setTexto] = useState(inicial)
+  // o que veio de outro app já mostra as áreas para escolher com um toque
+  const [duvida, setDuvida] = useState(() => inicial ? entender(inicial, db.aprendido) : null)
   const [outra, setOutra] = useState('')
   const [feito, setFeito] = useState(null)
   const [aviso, setAviso] = useState('')
