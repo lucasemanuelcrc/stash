@@ -45,7 +45,7 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
                 {datas.slice(0, 3).map(i => (
                   <li key={i.id} className={(i.fim ?? i.prazo) < inicioDoDia ? 'atrasado' : undefined}>
                     <span>{quandoCurto(i)}</span>
-                    <button className="nome" onClick={() => verNaMente(i.id)}>{i.texto}</button>
+                    <button className="nome" onClick={() => verNaMente(i.id)}><span>{i.texto}</span></button>
                     <button className="leve" onClick={() => concluirData(i)} aria-label={`Feito: ${i.texto}`}>Feito</button>
                   </li>
                 ))}
