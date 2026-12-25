@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { aPagar, comprometido, gastoDoMes, hoje, porCategoria, proximos, ultimos } from './contas.js'
+import { aPagar, comprometido, gastoDoMes, hoje, pagas, porCategoria, proximos, ultimos } from './contas.js'
 
 const STATUS = { future: 'próxima', open: 'aberta', closed: 'fechada', partial: 'parcial', overdue: 'atrasada', fixo: 'custo fixo', pendente: 'não lançado no Wallet' }
-const ABAS = ['Onde foi', 'Vem aí', 'Últimos']
+const ABAS = ['Onde foi', 'Vem aí', 'Últimos', 'Pagas']
 const WALLET = import.meta.env.VITE_WALLET_URL
 export const dinheiro = (cents, oculto) => oculto ? 'R$ ••••' : (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const diaMes = data => `${data.slice(8, 10)}/${data.slice(5, 7)}`
 const mesCurto = data => new Date(`${data}T12:00`).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
 
-export default function Financas({ financas: { dados: f, erro }, oculto, alternar }) {
+export default function Financas({ financas: { dados: f, erro }, oculto, alternar, porConta, irCofre }) {
   const [aba, setAba] = useState(0)
 
   return (
@@ -20,12 +20,12 @@ export default function Financas({ financas: { dados: f, erro }, oculto, alterna
       </header>
       {erro && <p role="alert">Não consegui ler o Wallet agora. Verifique a conexão.</p>}
       {!f && !erro && <p className="apagado">Entre com sua conta para ver os dados.</p>}
-      {f && <Painel f={f} oculto={oculto} aba={aba} setAba={setAba} />}
+      {f && <Painel f={f} oculto={oculto} aba={aba} setAba={setAba} porConta={porConta} irCofre={irCofre} />}
     </main>
   )
 }
 
-function Painel({ f, oculto, aba, setAba }) {
+function Painel({ f, oculto, aba, setAba, porConta, irCofre }) {
   const data = hoje()
   const valor = cents => dinheiro(cents, oculto)
   const gasto = gastoDoMes(f, data.slice(0, 7))
@@ -38,6 +38,7 @@ function Painel({ f, oculto, aba, setAba }) {
   const categorias = porCategoria(f, data.slice(0, 7))
   const vem = proximos(f, data)
   const gastos = ultimos(f, data)
+  const quitadas = pagas(f, data)
   const cartao = i => `cartao${aba === i ? ' ativa' : ''}`
 
   return (
@@ -96,6 +97,18 @@ function Painel({ f, oculto, aba, setAba }) {
             </p>
           ))}
           {!gastos.length && <p>Nenhum gasto registrado.</p>}
+        </div>
+        <div className={cartao(3)} tabIndex={0} aria-label="Pagas">
+          <small>PAGAS</small>
+          {quitadas.map(c => (
+            <p className="fin-linha" key={c.chave}>
+              <span className="fin-nome">{c.nome}<small>{diaMes(c.data)} · {valor(c.cents)}</small></span>
+              {porConta[c.chave]
+                ? <button className="comprovante" onClick={() => irCofre({ doc: porConta[c.chave] })} aria-label={`Ver comprovante de ${c.nome}`}>Ver comprovante</button>
+                : <button className="comprovante falta" onClick={() => irCofre({ conta: c.chave })} aria-label={`Guardar comprovante de ${c.nome}`}>Sem comprovante</button>}
+            </p>
+          ))}
+          {!quitadas.length && <p>Nada pago neste mês nem no anterior.</p>}
         </div>
       </section>
     </>

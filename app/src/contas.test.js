@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, problemaNoDocumento, proximos, ultimos } from './contas.js'
+import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, pagas, problemaNoDocumento, proximos, sugerirConta, ultimos } from './contas.js'
 
 const item = (o) => ({ kind: 'purchase', description: 'x', installment: 1, ...o })
 const f = {
@@ -61,4 +61,25 @@ test('últimos gastos: conta e cartão, sem cancelados, apagados ou futuros', ()
     compras: [{ id: '4', purchased_on: '2026-12-22', description: 'Mercado', total_cents: 48 }, { id: '5', purchased_on: '2026-12-23', description: 'c', total_cents: 1, canceled_at: 'x' }, { id: '6', purchased_on: '2026-12-23', description: 'd', total_cents: 1, deleted_at: 'x' }],
   }
   assert.deepEqual(ultimos(dados, '2026-12-25').map(g => [g.nome, g.cents]), [['Mercado', 48], ['Posto', 40]])
+})
+
+test('pagas: fixo lançado e fatura quitada; a sugestão vai pelo valor ou pelo nome', () => {
+  const dados = {
+    cartoes: [{ id: 'c', name: 'Nubank' }],
+    fixos: [{ id: 'r', name: 'Claro' }, { id: 's', name: 'Spotify' }],
+    fixosFeitos: [
+      { recurring_id: 'r', month: '2026-12-01', account_entry_id: 'e' },
+      { recurring_id: 's', month: '2026-12-01', account_entry_id: null },
+    ],
+    lancamentos: [{ id: 'e', occurred_on: '2026-12-10', cents: -9990 }],
+    faturas: [
+      { id: 'f1', card_id: 'c', status: 'paid', total_cents: 500, effective_due_on: '2026-11-10' },
+      { id: 'f2', card_id: 'c', status: 'open', total_cents: 500, effective_due_on: '2027-01-10' },
+    ],
+  }
+  const lista = pagas(dados, '2026-12-25')
+  assert.deepEqual(lista.map(c => c.chave), ['r:2026-12', 'f1'])
+  assert.equal(sugerirConta(lista, 'qualquer', 500), 'f1')
+  assert.equal(sugerirConta(lista, 'Pix da CLARO', null), 'r:2026-12')
+  assert.equal(sugerirConta(lista, 'oficina', 1), '')
 })

@@ -119,3 +119,28 @@ export function ultimos(f, data, quantos = 5) {
     .map(p => ({ id: p.id, data: p.purchased_on, nome: p.description, categoria: p.category, cents: p.total_cents }))
   return [...contas, ...cartao].filter(g => g.data <= data).sort((a, b) => b.data.localeCompare(a.data)).slice(0, quantos)
 }
+
+// contas já pagas neste mês e no anterior, para ligar um comprovante a cada uma
+export function pagas(f, data) {
+  const meses = [data.slice(0, 7), somarMeses(`${data.slice(0, 7)}-01`, -1).slice(0, 7)]
+  const fixos = f.fixosFeitos.flatMap(p => {
+    const r = f.fixos.find(r => r.id === p.recurring_id)
+    const e = f.lancamentos.find(e => e.id === p.account_entry_id) // no cartão não há: quem se paga é a fatura
+    return r && e && meses.includes(p.month.slice(0, 7))
+      ? [{ chave: `${r.id}:${p.month.slice(0, 7)}`, data: e.occurred_on, nome: r.name, cents: -e.cents }]
+      : []
+  })
+  const faturas = f.faturas
+    .filter(i => i.status === 'paid' && i.total_cents > 0 && meses.includes(i.effective_due_on.slice(0, 7)))
+    .map(i => ({ chave: i.id, data: i.effective_due_on, nome: `Fatura ${f.cartoes.find(c => c.id === i.card_id)?.name ?? 'do cartão'}`, cents: i.total_cents }))
+  return [...fixos, ...faturas].sort((a, b) => b.data.localeCompare(a.data))
+}
+
+// a conta que mais combina: mesmo valor, ou o nome dela no título (a mais recente primeiro)
+export function sugerirConta(contas, titulo, cents) {
+  const limpo = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const t = limpo(titulo)
+  const nomeia = c => t.includes(limpo(c.nome.replace(/^Fatura /, '')))
+  const mesmoValor = contas.filter(c => c.cents === cents)
+  return (mesmoValor.find(nomeia) ?? mesmoValor[0] ?? contas.find(nomeia))?.chave ?? ''
+}

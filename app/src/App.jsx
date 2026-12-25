@@ -12,7 +12,7 @@ import { useFinancas } from './useFinancas.js'
 import Barra from './Barra.jsx'
 import Sei from './Sei.jsx'
 import { analisar, perguntaDoDia, relacionados } from './assuntos.js'
-import { hoje } from './contas.js'
+import { hoje, pagas } from './contas.js'
 import Icone from './Icone.jsx'
 
 const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre'], ['financas', 'financas', 'Finanças'], ['ajustes', 'perfil', 'Perfil e configurações']]
@@ -31,6 +31,7 @@ export default function App() {
     if (location.search) history.replaceState(null, '', location.pathname)
   }, [])
   const [foco, setFoco] = useState(null)
+  const [alvo, setAlvo] = useState(null) // o que o Cofre deve abrir: { conta } ou { doc }
   const [usuario, setUsuario] = useState(null)
   useEffect(() => {
     if (!supabase) return
@@ -91,6 +92,17 @@ export default function App() {
     setDb(d => ({ ...d, itens: [...d.itens, { id: crypto.randomUUID(), criado: agora, mudou: agora, ...ficha }] }))
   }
 
+  // qual comprovante do Cofre pagou qual conta do Wallet: itens à parte, como as fichas
+  const recibos = db.itens.filter(i => i.tipo === 'recibo' && !i.apagado)
+  const porConta = Object.fromEntries(recibos.map(r => [r.conta, r.doc]))
+  function ligar(conta, doc, nome) {
+    const antes = recibos.find(r => r.conta === conta)
+    if (antes) return mudar(antes.id, { doc })
+    const agora = Date.now()
+    setDb(d => ({ ...d, itens: [...d.itens, { id: crypto.randomUUID(), criado: agora, mudou: agora, tipo: 'recibo', conta, doc, arquivado: true, area: 'Finanças', texto: `Comprovante: ${nome}` }] }))
+  }
+  const irCofre = a => { setAlvo(a); ir('cofre') }
+
   const restaurar = item => mudar(item.id, { arquivado: false })
   const excluir = item => {
     setVolta(null) // um Desfazer pendente traria de volta um item vazio
@@ -126,8 +138,8 @@ export default function App() {
       {tela === 'hoje' && <Hoje nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} ligados={i => relacionados(i, ativos)} />}
       {tela === 'sei' && <Sei assuntos={assuntos} responder={responder} esquecer={excluir} arquivar={arquivar} verNaMente={verNaMente} />}
-      {tela === 'cofre' && <Cofre itens={ativos} />}
-      {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} />}
+      {tela === 'cofre' && <Cofre itens={ativos} alvo={alvo} contas={financas.dados ? pagas(financas.dados, hoje()) : []} porConta={porConta} ligar={ligar} desligar={doc => recibos.filter(r => r.doc === doc).forEach(excluir)} />}
+      {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} porConta={porConta} irCofre={irCofre} />}
       {tela === 'ajustes' && (
         <Ajustes
           usuario={usuario} itens={db.itens.filter(i => !i.tipo)} abrirSei={() => ir('sei')} arquivados={arquivados} restaurar={restaurar} excluir={excluir}
@@ -155,7 +167,7 @@ export default function App() {
         </button>
         <nav className="dock painel" aria-label="Telas">
           {TELAS.map(([id, icone, nome]) => (
-            <button key={id} className={'ponto' + (tela === id ? ' claro' : '')} aria-label={nome} aria-current={tela === id ? 'page' : undefined} data-dica={nome} onClick={() => { setFoco(null); ir(id) }}>
+            <button key={id} className={'ponto' + (tela === id ? ' claro' : '')} aria-label={nome} aria-current={tela === id ? 'page' : undefined} data-dica={nome} onClick={() => { setFoco(null); setAlvo(null); ir(id) }}>
               <Icone nome={icone} />
             </button>
           ))}

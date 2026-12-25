@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { Captcha, captcha } from './Entrar.jsx'
 import { PALPITES } from './entender.js'
-import { lerValor, hoje, problemaNoDocumento } from './contas.js'
+import { lerValor, hoje, problemaNoDocumento, sugerirConta } from './contas.js'
 import Icone from './Icone.jsx'
 import { reduzir } from './foto.js'
 import { confirmar } from './confirmar.js'
@@ -55,13 +55,19 @@ function Trancado({ abrir }) {
   )
 }
 
-function Aberto({ areas, trancar }) {
+function Aberto({ areas, trancar, alvo, contas, porConta, ligar, desligar }) {
   const [docs, setDocs] = useState(null)
   const [filtro, setFiltro] = useState('Tudo')
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erroForm, setErroForm] = useState('')
-  const [novo, setNovo] = useState(false) // no celular o formulário abre por cima
+  const [novo, setNovo] = useState(!!alvo?.conta) // no celular o formulário abre por cima
+  const [digitado, setDigitado] = useState({ titulo: '', valor: '' })
+  const [escolha, setEscolha] = useState(alvo?.conta ?? null) // null: vale a sugestão
+  const livres = contas.filter(c => !porConta[c.chave])
+  const conta = livres.find(c => c.chave === (escolha ?? sugerirConta(livres, digitado.titulo, lerValor(digitado.valor))))
+  const opcoes = [...new Set([conta, ...livres.slice(0, 5)])].filter(Boolean)
+  const nomeConta = c => `${c.nome} · ${c.data.slice(5, 7)}/${c.data.slice(0, 4)}`
 
   const formulario = useRef(null)
   const camera = useRef(null)
@@ -114,7 +120,10 @@ function Aberto({ areas, trancar }) {
         await supabase.storage.from(PASTA).remove([caminho]) // não deixa arquivo solto
         throw error
       }
+      if (conta) ligar(conta.chave, id, nomeConta(conta))
       form.reset()
+      setDigitado({ titulo: '', valor: '' })
+      setEscolha(null)
       setNovo(false)
       await carregar()
     } catch {
@@ -142,6 +151,7 @@ function Aberto({ areas, trancar }) {
     try {
       ok(await supabase.storage.from(PASTA).remove([doc.caminho]))
       ok(await supabase.from('stash_docs').delete().eq('id', doc.id))
+      desligar(doc.id)
       await carregar()
     } catch {
       setErro('Não consegui apagar. Tente de novo.')
@@ -172,7 +182,7 @@ function Aberto({ areas, trancar }) {
           <section key={mes}>
             <h3 className="apagado">{mes}</h3>
             {doMes.map(d => (
-              <div className="recibo" key={d.id}>
+              <div className={'recibo' + (alvo?.doc === d.id ? ' alvo' : '')} key={d.id} ref={alvo?.doc === d.id ? el => el?.scrollIntoView({ block: 'nearest' }) : undefined}>
                 <span className="ponto"><Icone nome="cofre" /></span>
                 <span><b className="serif">{d.titulo}</b><br /><small className="apagado">{d.area} · {d.tipo}</small></span>
                 <b>{d.valor_cents === null ? '' : reais(d.valor_cents)}</b>
@@ -191,7 +201,7 @@ function Aberto({ areas, trancar }) {
       </div>
       </section>
       <aside className={novo ? 'aberta' : ''}>
-        <form ref={formulario} className="painel novo" onSubmit={guardar}>
+        <form ref={formulario} className="painel novo" onSubmit={guardar} onInput={e => { const { titulo, valor } = e.currentTarget.elements; setDigitado({ titulo: titulo.value, valor: valor.value }) }}>
           <h2>Guardar documento</h2>
           <label>Nome<input name="titulo" required maxLength={120} placeholder="Pix da oficina" /></label>
           <label>Arquivo<input name="arquivo" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" /></label>
@@ -199,6 +209,17 @@ function Aberto({ areas, trancar }) {
           <label>Área<select name="area">{areas.map(a => <option key={a}>{a}</option>)}</select></label>
           <label>Valor (opcional)<input name="valor" inputMode="decimal" placeholder="120,00" /></label>
           <label>Data<input name="data" type="date" required defaultValue={hoje()} /></label>
+          {!!opcoes.length && (
+            <fieldset className="contas">
+              <legend>É de qual conta?</legend>
+              {[...opcoes, null].map(c => (
+                <label key={c?.chave ?? ''}>
+                  <input type="radio" name="conta" checked={(conta?.chave ?? '') === (c?.chave ?? '')} onChange={() => setEscolha(c?.chave ?? '')} />
+                  <span>{c ? nomeConta(c) : 'Nenhuma'}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           {erroForm && <p role="alert">{erroForm}</p>}
           <button className="item claro" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar no cofre'}</button>
           <button type="button" className="leve so-celular" onClick={() => setNovo(false)}>Fechar</button>
@@ -208,8 +229,8 @@ function Aberto({ areas, trancar }) {
   )
 }
 
-export default function Cofre({ itens }) {
+export default function Cofre({ itens, ...ligacao }) {
   const [aberto, setAberto] = useState(false) // sair da tela já tranca
   const areas = [...new Set([...itens.map(i => i.area), ...Object.keys(PALPITES)])]
-  return aberto ? <Aberto areas={areas} trancar={() => setAberto(false)} /> : <Trancado abrir={() => setAberto(true)} />
+  return aberto ? <Aberto areas={areas} trancar={() => setAberto(false)} {...ligacao} /> : <Trancado abrir={() => setAberto(true)} />
 }
