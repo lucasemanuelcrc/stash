@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import Janela from './Janela.jsx'
 import { aPagar, hoje } from './contas.js'
 import { daSemana } from './entender.js'
 import { dinheiro, diaMes } from './Financas.jsx'
@@ -17,13 +19,29 @@ function Cartao({ rotulo, titulo, detalhe, children, repetido }) {
   )
 }
 
-export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunta, responder, concluirData, semSenha, ir, abrirBarra, verNaMente }) {
+export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunta, responder, concluirData, semSenha, agenda, ir, abrirBarra, verNaMente }) {
   const hora = new Date().getHours()
   const semana = daSemana(ativos)
-  // semana livre: mostra a próxima data que houver
-  const datas = semana.length ? semana : ativos.filter(i => i.prazo).sort((a, b) => a.prazo - b.prazo).slice(0, 1)
   const inicioDoDia = new Date().setHours(0, 0, 0, 0)
-  const quandoCurto = i => dia(i.prazo, { weekday: 'short', day: 'numeric' }).replace('.', '') + (i.fim ? `–${new Date(i.fim).getDate()}` : '')
+  const [verTudo, setVerTudo] = useState(false)
+  // datas do Stash e do Google na mesma lista, por dia
+  const google = (agenda.itens ?? []).map(g => ({ ...g, texto: g.titulo, google: true }))
+  const porDia = (a, b) => a.prazo - b.prazo
+  const daAgenda = google.filter(g => g.prazo >= inicioDoDia && g.prazo < inicioDoDia + SEMANA)
+  const nestaSemana = [...semana, ...daAgenda].sort(porDia)
+  const todas = [...ativos.filter(i => i.prazo), ...google].sort(porDia)
+  // semana livre: mostra a próxima data que houver
+  const datas = nestaSemana.length ? nestaSemana : todas.filter(i => i.prazo >= inicioDoDia).slice(0, 1)
+  const linha = i => (
+    <li key={(i.google ? 'g' : '') + i.id} className={(i.fim ?? i.prazo) < inicioDoDia ? 'atrasado' : undefined}>
+      <span>{quandoCurto(i)}</span>
+      {i.google
+        ? <a className="nome" href={i.link} target="_blank" rel="noreferrer" title="Abrir no Google"><span>{i.hora ? new Date(i.prazo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' : ''}{i.texto}</span></a>
+        : <><button className="nome" onClick={() => verNaMente(i.id)}><span>{i.texto}</span></button><button className="leve" onClick={() => concluirData(i)} aria-label={`Feito: ${i.texto}`}>Feito</button></>}
+    </li>
+  )
+  // fora desta semana, o mês ajuda mais que o dia da semana
+  const quandoCurto = i => dia(i.prazo, Math.abs(i.prazo - Date.now()) < SEMANA ? { weekday: 'short', day: 'numeric' } : { day: '2-digit', month: '2-digit' }).replace('.', '') + (i.fim ? `–${new Date(i.fim).getDate()}` : '')
   const esquecido = ativos.filter(i => Date.now() - i.criado > SEMANA).sort((a, b) => a.criado - b.criado)[0]
   // o aviso mais urgente; contas já aparecem no cartão de fatura
   const aviso = assuntos.filter(a => a.id !== 'contas').flatMap(a => a.linhas.filter(l => l.alerta).map(l => ({ nome: a.nome, texto: l.texto })))[0]
@@ -39,18 +57,14 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
         <h1>{hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'}{nome && `, ${nome}`}.<br /><em>Que bom te ver.</em></h1>
 
         <div className="cartoes">
-          {datas.length ? (
-            <Cartao rotulo={semana.length ? `ESTA SEMANA · ${semana.length}` : 'PRÓXIMA DATA'}>
-              <ul className="datas">
-                {datas.slice(0, 3).map(i => (
-                  <li key={i.id} className={(i.fim ?? i.prazo) < inicioDoDia ? 'atrasado' : undefined}>
-                    <span>{quandoCurto(i)}</span>
-                    <button className="nome" onClick={() => verNaMente(i.id)}><span>{i.texto}</span></button>
-                    <button className="leve" onClick={() => concluirData(i)} aria-label={`Feito: ${i.texto}`}>Feito</button>
-                  </li>
-                ))}
-              </ul>
-              {datas.length > 3 && <p>e mais {datas.length - 3}</p>}
+          {datas.length || agenda.ligada ? (
+            <Cartao rotulo={nestaSemana.length ? `ESTA SEMANA · ${nestaSemana.length}` : 'PRÓXIMA DATA'} titulo={datas.length ? null : 'Nada marcado'}>
+              <ul className="datas">{datas.slice(0, 3).map(linha)}</ul>
+              <div className="linha">
+                {todas.length > Math.min(datas.length, 3) && <button className="leve" onClick={() => setVerTudo(true)}>Ver tudo · {todas.length}</button>}
+                {agenda.ligada && !agenda.itens && <button className="leve" onClick={agenda.conectar}>Atualizar agenda</button>}
+              </div>
+              {agenda.aviso && <p role="status">{agenda.aviso}</p>}
             </Cartao>
           ) : (
             <Cartao rotulo="DATAS" titulo="Nada marcado" detalhe="Escreva “sexta” ou “dia 10” ao guardar." />
@@ -89,6 +103,12 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
           )}
         </div>
       </div>
+
+      {verTudo && (
+        <Janela titulo="Suas datas" fechar={() => setVerTudo(false)}>
+          <ul className="datas">{todas.map(linha)}</ul>
+        </Janela>
+      )}
 
       <button className="portal" onClick={() => ir('mente')}>
         <i /><i />

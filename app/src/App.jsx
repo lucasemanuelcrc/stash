@@ -10,6 +10,7 @@ import { supabase } from './supabase.js'
 import { excluido } from './juntar.js'
 import { confirmar } from './confirmar.js'
 import { useFinancas } from './useFinancas.js'
+import { useAgenda } from './useAgenda.js'
 import Barra from './Barra.jsx'
 import Sei from './Sei.jsx'
 import { analisar, perguntaDoDia, relacionados } from './assuntos.js'
@@ -46,6 +47,7 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
   const semSenha = !!usuario && livre === usuario.id
+  const agenda = useAgenda(usuario?.id)
   // só mudança dentro de startTransition anima
   const ir = id => startTransition(() => setTela(id))
 
@@ -153,14 +155,14 @@ export default function App() {
 
       {/* as telas são vizinhas, sem hierarquia: esmaecem, sem deslizar para os lados */}
       <ViewTransition key={tela} enter="entra" exit="sai" default="none">
-      {tela === 'hoje' && <Hoje semSenha={semSenha} nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
+      {tela === 'hoje' && <Hoje agenda={agenda} semSenha={semSenha} nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente cores={usuario?.user_metadata.stash_cores} itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} ligados={i => relacionados(i, ativos)} />}
       {tela === 'sei' && <Sei assuntos={assuntos} responder={responder} esquecer={excluir} arquivar={arquivar} verNaMente={verNaMente} />}
       {tela === 'cofre' && <Cofre semSenha={semSenha} minhasPastas={usuario?.user_metadata.stash_pastas} porConta={porConta} desligar={desligar} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} porConta={porConta} ligar={ligar} desligar={desligar} semSenha={semSenha} />}
       {tela === 'ajustes' && (
         <Ajustes
-          semSenha={semSenha} mudarTranca={mudarTranca} usuario={usuario} itens={db.itens.filter(i => !i.tipo)} abrirSei={() => ir('sei')} arquivados={arquivados} restaurar={restaurar} excluir={excluir}
+          agenda={agenda} semSenha={semSenha} mudarTranca={mudarTranca} usuario={usuario} itens={db.itens.filter(i => !i.tipo)} abrirSei={() => ir('sei')} arquivados={arquivados} restaurar={restaurar} excluir={excluir}
           areas={[...new Set([...ativos.map(i => i.area), ...Object.keys(PALPITES)])]}
           oculto={oculto} alternar={alternar} telas={TELAS} inicio={inicio} mudarInicio={mudarInicio}
           padrao={padrao} mudarPadrao={mudarPadrao} sincronizado={sincronizado} erro={erro}

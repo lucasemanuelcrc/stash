@@ -103,7 +103,7 @@ button:not(:disabled, .portal):active { translate:0; scale:.96 }
 body:has(.entrar) { min-width:0 }
 .entrar { max-width:calc(100vw - 32px) }
 
-.financas { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto minmax(0, 1fr); gap:16px; height:100vh; max-width:1300px; padding:clamp(56px, 10vh, 88px) 56px 112px 100px }
+.financas { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto minmax(0, 1fr); gap:16px; height:100vh; width:100%; max-width:1600px; margin:0 auto; padding:clamp(56px, 10vh, 88px) 56px 112px }
 .financas header { display:flex; align-items:center; gap:18px }
 .financas h1 { margin-right:auto }
 .financas .cartao { min-height:0; align-items:stretch; gap:6px; padding:18px 22px }
@@ -364,7 +364,7 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 .editar input[type=file] { padding:8px 12px; font-size:13px }
 .editar input::file-selector-button { font:600 13px Figtree; color:var(--texto); background:#ffffff14; border:0; border-radius:14px; padding:5px 12px; margin-right:10px; cursor:pointer }
 .editar > .so-celular { display:none }
-.avulso { align-self:stretch; margin:8px 0 }
+.cartao > .avulso { flex:none; align-self:stretch; margin:2px 0 6px }
 .fin-linha.mes { text-transform:capitalize; color:var(--apagado) }
 .fin-listas.so { grid-template-columns:minmax(0,560px) }
 @media (max-width:700px) {
@@ -378,3 +378,7 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 .cofre .filtros { flex:none }
 @media (max-width:700px) { .cofre > header, .cofre .filtros { min-width:0 } .cofre .filtros { overflow-x:auto } .cofre .filtros .item { flex:none } }
 @media (max-width:700px) { .fin-abas { gap:4px } .fin-abas .leve { padding:0 9px; font-size:13px; white-space:nowrap } }
+
+.datas a.nome { color:inherit; text-decoration:none; min-height:28px }
+.hoje .datas + .linha:empty { display:none }
+.janela .datas li { padding:4px 0 }

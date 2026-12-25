@@ -10,7 +10,7 @@ import { CORES_AREA, corDaArea } from './cores.js'
 const BREVE = ['Lembretes de datas', 'Cofre mais forte', 'Assistente']
 const CORES = [['lavanda', 'Lavanda'], ['rosa', 'Rosa']]
 
-export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei, semSenha, mudarTranca }) {
+export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei, semSenha, mudarTranca, agenda }) {
   const [janela, setJanela] = useState(null)
   const [aviso, setAviso] = useState('')
   const foto = useFoto(usuario?.id)
@@ -79,6 +79,12 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
               <button className="leve" aria-label={semSenha ? 'Voltar a pedir a senha do cofre' : 'Desligar a senha do cofre'} onClick={() => (semSenha ? mudarTranca(false) : setJanela('tranca'))}>{semSenha ? 'Desligada' : 'Ligada'}</button>
             </div>
           )}
+          {usuario && (
+            <div className="lin"><span>Google Agenda</span>
+              <button className="leve" disabled={!agenda.temChave} onClick={agenda.ligada ? agenda.desconectar : agenda.conectar}>{!agenda.temChave ? 'Falta a chave' : agenda.ligada ? 'Desconectar' : 'Conectar'}</button>
+            </div>
+          )}
+          {agenda.aviso && <p role="status">{agenda.aviso}</p>}
           {usuario && <div className="lin"><span>Cores das áreas</span><button className="leve" onClick={() => { setAviso(''); setJanela('cores') }}>Escolher</button></div>}
           {usuario && (
             <div className="lin"><span>Cor do seu símbolo</span>
