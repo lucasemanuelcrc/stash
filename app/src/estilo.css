@@ -80,8 +80,6 @@ main { animation:surgir .5s cubic-bezier(.2,1.2,.4,1) }
 .trancado { display:flex; flex-direction:column; align-items:center; gap:14px; padding:110px 20px 150px; text-align:center }
 .anel { width:300px; height:300px; border-radius:50%; display:grid; place-items:center; color:var(--lavanda); border:1px solid #c9d4ff55; outline:1px dashed #ffc7ec55; outline-offset:24px; box-shadow:0 0 90px #c9d4ff33, inset 0 0 70px #c9d4ff22; margin-bottom:36px }
 .anel svg { width:64px; height:64px; stroke-width:1.2 }
-.recibo { display:grid; grid-template-columns:auto 1fr auto; gap:16px; align-items:center; margin-top:10px; padding:16px 22px; border-radius:24px; background:var(--vidro); border:1px solid #ffffff1f }
-.recibo b.serif { font-size:21px }
 
 @media (max-width:1150px) { .hoje { grid-template-columns:1fr; padding:80px 56px 150px } .portal { justify-self:center; width:360px } }
 /* notebooks baixos: compacta para a barra flutuante não cobrir os cartões */
@@ -136,26 +134,7 @@ select, input[type=date] { min-height:44px; border:1px solid var(--borda); borde
 @media (max-height:860px) { .trancado { padding-top:56px } .anel { width:170px; height:170px; margin-bottom:20px } }
 
 /* Cofre em uma tela só: a página não rola; se houver muitos documentos, só a lista rola */
-.cofre { display:grid; grid-template-columns:minmax(0, 820px) 460px; justify-content:space-between; gap:40px; height:100vh; padding:48px 56px 112px 100px }
-.acervo { display:flex; flex-direction:column; gap:16px; min-height:0 }
-.acervo h1 { font-size:clamp(40px, 6vh, 64px) }
-.lista { flex:1; min-height:0; overflow:auto; padding-right:6px }
-.cofre h3 { font:600 13px Figtree; text-transform:uppercase; margin:12px 0 0 }
 .cofre [role=alert] { color:var(--rosa); margin:0 0 8px }
-.recibo { display:grid; grid-template-columns:auto 1fr auto auto; gap:16px; align-items:center; margin-top:10px; padding:12px 20px; border-radius:24px; background:var(--vidro); border:1px solid #ffffff1f }
-.recibo b.serif { font-size:20px; overflow-wrap:anywhere }
-.soma { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:10px 24px; border-radius:24px }
-.soma strong { font-size:30px; font-weight:300; color:var(--lavanda) }
-.cofre aside { display:flex; flex-direction:column; justify-content:center; min-height:0; padding-top:72px }
-.novo { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:24px; max-height:100%; overflow:auto }
-.novo h2, .novo label:nth-of-type(-n+2), .novo button { grid-column:1 / -1 }
-.novo h2 { font-size:26px }
-.novo label { display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:500; min-width:0 }
-.novo input, .novo select { width:100% }
-.novo input[type=file] { padding:8px 12px; font-size:13px }
-.novo input::file-selector-button { font:600 13px Figtree; color:var(--texto); background:#ffffff14; border:0; border-radius:14px; padding:5px 12px; margin-right:10px; cursor:pointer }
-@media (max-width:1150px) { .cofre { grid-template-columns:minmax(0, 1fr) 360px; gap:24px; padding-left:40px; padding-right:32px } }
-@media (max-height:760px) { .cofre { padding-top:28px; padding-bottom:96px } .acervo { gap:10px } .cofre aside { padding-top:76px } .novo { gap:6px 10px; padding:14px 20px } .novo h2 { font-size:20px } .novo label { gap:2px; font-size:13px } .novo input, .novo select { min-height:34px } .novo input[type=file] { padding:4px 10px } .novo .item { min-height:36px } }
 
 /* barras de rolagem invisíveis; rolar com o mouse, toque e teclado continua funcionando */
 * { scrollbar-width:none }
@@ -182,7 +161,6 @@ select, input[type=date] { min-height:44px; border:1px solid var(--borda); borde
 .hoje .cartao h2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 .cartao-lateral h2 { max-height:40vh; overflow:auto }
 .volta { position:fixed; z-index:3; top:16px; left:50%; translate:-50%; display:flex; align-items:center; gap:16px; padding:8px 10px 8px 22px; white-space:nowrap }
-.novo [role=alert] { grid-column:1 / -1; margin:0; font-size:13px }
 option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 
 /* troca de tela: a atual sai para cima e a nova sobe; barra, marca e aviso ficam parados por cima */
@@ -236,15 +214,13 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 
 /* celular: uma coluna, barra ao alcance do polegar, formulários como folhas que sobem de baixo */
 @media (max-width:700px) {
-  .marca, .chamar kbd, .hoje .repetido, .recibo > .ponto { display:none }
-  h1, .hoje h1, .acervo h1, .topo h1 { font-size:34px }
+  .marca, .chamar kbd, .hoje .repetido { display:none }
+  h1, .hoje h1, .cofre h1, .topo h1 { font-size:34px }
   .base { left:14px; right:14px; translate:none; bottom:calc(14px + env(safe-area-inset-bottom)); flex-direction:column; align-items:stretch; gap:8px }
   .chamar { width:auto; height:54px }
   .dock { justify-content:space-between; padding:6px 14px }
   .dock .ponto { width:46px; height:46px }
   .so-celular { display:block; flex:none }
-  .so-celular.captura { display:flex; gap:8px }
-  .captura .item { flex:1 }
   input, select { font-size:16px }
 
   .hoje { display:flex; flex-direction:column; gap:20px; min-height:100dvh; padding:28px 18px 160px }
@@ -280,17 +256,8 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
   .fin-listas .cartao.ativa { display:flex }
   .fin-listas .cartao > small { display:none }
 
-  .cofre { display:flex; flex-direction:column; height:100dvh; padding:28px 18px 144px }
-  .acervo { flex:1; gap:10px }
   .filtros { flex-wrap:nowrap; gap:6px }
   .filtros .item { padding:0 12px; font-size:14px }
-  .recibo { grid-template-columns:1fr auto; gap:8px 12px; padding:12px 14px }
-  .recibo .linha { grid-column:1 / -1 }
-  .soma { padding:8px 18px }
-  .soma strong { font-size:22px; white-space:nowrap }
-  .cofre aside { display:none; padding:0 }
-  .cofre aside.aberta { display:flex; position:fixed; z-index:4; left:0; right:0; bottom:0; max-height:94dvh }
-  .novo { width:100%; padding:20px 18px; border-radius:30px 30px 0 0; background:#15171c }
 
   .perfil { display:flex; flex-direction:column; height:auto; min-height:100dvh; padding:28px 18px 170px; gap:12px }
   .topo { flex-wrap:wrap; gap:14px }
@@ -370,16 +337,44 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 
 .comprovante { flex:none; border-radius:14px; padding:5px 12px; font-size:12px; font-weight:600 }
 .comprovante.falta { color:var(--rosa); background:none; border:1px dashed currentColor }
-.recibo.alvo { outline:1px solid var(--rosa); border-radius:14px }
 /* "é de qual conta?": botões de rádio com cara de etiqueta, fora das regras dos campos do formulário */
-.novo .contas { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; border:0; padding:0; margin:0; min-width:0 }
-.novo .contas legend { font-size:14px; margin-bottom:4px }
-.novo .contas label { position:relative; flex-direction:row }
-.novo .contas input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer }
-.novo .contas span { border:1px solid #ffffff24; border-radius:14px; padding:5px 11px; font-size:13px; font-weight:600 }
-.novo .contas input:checked + span { background:linear-gradient(90deg, #c9d4ff, #ffc7ec); border-color:transparent; color:#0b0c0e }
-.novo .contas input:focus-visible + span { outline:2px solid #c9d4ff; outline-offset:2px }
 
 /* janela baixa: o cofre fechado cabe sem rolar */
 @media (min-width:701px) and (max-height:700px) { .trancado { padding-top:32px; gap:10px } .trancado .anel { width:140px; height:140px; margin-bottom:14px } }
 .janela .corpo .entrar { margin:14px auto 4px }
+
+.eu { overflow:hidden }
+.eu img { width:100%; height:100%; object-fit:cover }
+.amostra { width:24px; height:24px; min-width:24px; padding:0; border-radius:50%; border:2px solid transparent }
+.amostra[aria-pressed=true] { border-color:var(--texto); box-shadow:0 0 0 2px var(--fundo) inset }
+.janela .corpo .lin { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:6px 12px; flex-wrap:wrap }
+
+.cofre { display:flex; flex-direction:column; gap:14px; height:100vh; max-width:1200px; margin:auto; padding:40px 40px 108px }
+.cofre > header { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
+.cofre h1 { font-size:clamp(40px,6vh,58px); margin-right:auto }
+.cofre input[type=search] { width:240px }
+.cofre [role=alert] { color:var(--rosa); margin:0 }
+.grade { flex:1; min-height:0; overflow:auto; list-style:none; margin:0; padding:2px; display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); grid-auto-rows:max-content; gap:18px 14px }
+.grade li { display:flex; flex-direction:column; gap:3px; min-width:0 }
+.grade b { overflow-wrap:anywhere; font-size:14px }
+.mini { position:relative; display:grid; place-items:center; height:clamp(100px,18vh,150px); padding:0; border-radius:18px; border:1px solid var(--borda); background:var(--vidro); overflow:hidden }
+.mini img { width:100%; height:100%; object-fit:cover }
+.mini svg { width:34px; height:34px; opacity:.6 }
+.mini em { position:absolute; right:8px; bottom:8px; font:600 10px Figtree; font-style:normal; background:#0b0c0ecc; border-radius:8px; padding:2px 7px }
+.editar input[type=file] { padding:8px 12px; font-size:13px }
+.editar input::file-selector-button { font:600 13px Figtree; color:var(--texto); background:#ffffff14; border:0; border-radius:14px; padding:5px 12px; margin-right:10px; cursor:pointer }
+.editar > .so-celular { display:none }
+.avulso { align-self:stretch; margin:8px 0 }
+.fin-linha.mes { text-transform:capitalize; color:var(--apagado) }
+.fin-listas.so { grid-template-columns:minmax(0,560px) }
+@media (max-width:700px) {
+  .cofre { height:100dvh; padding:28px 18px 144px; gap:10px }
+  .cofre input[type=search] { order:2; width:100% }
+  .grade { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px }
+  .editar > .so-celular { display:block }
+}
+.grade .linha { flex-wrap:nowrap; gap:6px }
+.grade .leve { padding:0 11px; font-size:13px }
+.cofre .filtros { flex:none }
+@media (max-width:700px) { .cofre > header, .cofre .filtros { min-width:0 } .cofre .filtros { overflow-x:auto } .cofre .filtros .item { flex:none } }
+@media (max-width:700px) { .fin-abas { gap:4px } .fin-abas .leve { padding:0 9px; font-size:13px; white-space:nowrap } }

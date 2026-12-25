@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, pagas, problemaNoDocumento, proximos, sugerirConta, ultimos } from './contas.js'
+import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, pagas, problemaNoDocumento, proximos, comprovantes, nomeDoDocumento, pastasDoCofre, ultimos } from './contas.js'
 
 const item = (o) => ({ kind: 'purchase', description: 'x', installment: 1, ...o })
 const f = {
@@ -63,23 +63,20 @@ test('últimos gastos: conta e cartão, sem cancelados, apagados ou futuros', ()
   assert.deepEqual(ultimos(dados, '2026-12-25').map(g => [g.nome, g.cents]), [['Mercado', 48], ['Posto', 40]])
 })
 
-test('pagas: fixo lançado e fatura quitada; a sugestão vai pelo valor ou pelo nome', () => {
-  const dados = {
-    cartoes: [{ id: 'c', name: 'Nubank' }],
-    fixos: [{ id: 'r', name: 'Claro' }, { id: 's', name: 'Spotify' }],
-    fixosFeitos: [
-      { recurring_id: 'r', month: '2026-12-01', account_entry_id: 'e' },
-      { recurring_id: 's', month: '2026-12-01', account_entry_id: null },
-    ],
-    lancamentos: [{ id: 'e', occurred_on: '2026-12-10', cents: -9990 }],
-    faturas: [
-      { id: 'f1', card_id: 'c', status: 'paid', total_cents: 500, effective_due_on: '2026-11-10' },
-      { id: 'f2', card_id: 'c', status: 'open', total_cents: 500, effective_due_on: '2027-01-10' },
-    ],
-  }
-  const lista = pagas(dados, '2026-12-25')
-  assert.deepEqual(lista.map(c => c.chave), ['r:2026-12', 'f1'])
-  assert.equal(sugerirConta(lista, 'qualquer', 500), 'f1')
-  assert.equal(sugerirConta(lista, 'Pix da CLARO', null), 'r:2026-12')
-  assert.equal(sugerirConta(lista, 'oficina', 1), '')
+test('comprovantes: conta paga com e sem arquivo, avulso, e documento comum fica no cofre', () => {
+  const docs = [
+    { id: 'a', tipo: 'Documentos', titulo: 'recibo ligado', data: '2026-12-02', valor_cents: null, area: 'Casa' },
+    { id: 'b', tipo: 'Pix', titulo: 'oficina', data: '2026-11-20', valor_cents: 500, area: 'Dinheiro' },
+    { id: 'c', tipo: 'Documentos', titulo: 'CNH', data: '2026-12-01', valor_cents: null, area: 'Pessoal' },
+  ]
+  const quitadas = [{ chave: 'x', data: '2026-12-10', nome: 'Claro', cents: 100 }, { chave: 'y', data: '2026-12-05', nome: 'Luz', cents: 200 }]
+  const meses = comprovantes(quitadas, docs, { x: 'a' })
+  assert.deepEqual(meses.map(([m, l]) => [m, l.map(x => [x.nome, x.doc?.id])]), [['2026-12', [['Claro', 'a'], ['Luz', undefined]]], ['2026-11', [['oficina', 'b']]]])
+})
+
+test('nome do arquivo e pastas do cofre', () => {
+  assert.equal(nomeDoDocumento('  ', 'rg frente.jpg', 0, 1), 'rg frente')
+  assert.equal(nomeDoDocumento('Exame', 'a.pdf', 1, 2), 'Exame 2')
+  assert.equal(nomeDoDocumento('', '.pdf', 0, 1), 'Documento')
+  assert.deepEqual(pastasDoCofre(['Viagem'], [{ area: 'Moto' }, { area: 'Projetos' }]), ['Pessoal', 'Moto', 'Saúde', 'Estudo', 'Casa', 'Viagem', 'Projetos'])
 })

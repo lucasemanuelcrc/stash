@@ -10,7 +10,7 @@ Não usa inteligência artificial: tudo é feito por regras, no próprio aparelh
 |---|---|
 | **Hoje** | A semana, o que ficou esquecido, um aviso e no máximo uma pergunta por dia |
 | **Mente** | Mapa vivo dos pensamentos, por área, com o que está ligado a cada um |
-| **Cofre** | Comprovantes e documentos, trancados atrás da sua senha |
+| **Cofre** | Fotos e documentos, trancados atrás da sua senha |
 | **Finanças** | Leitura do [Wallet](https://github.com/lucasemanuelcrc/wallet): quanto ainda dá para gastar, o que vem e o que já foi pago |
 | **O que sei de você** | Tudo o que ele aprendeu, para corrigir ou apagar |
 

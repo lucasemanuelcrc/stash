@@ -83,7 +83,7 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
               <button className="leve" onClick={() => ir('financas')}>Ver finanças</button>
             </Cartao>
           ) : (
-            <Cartao repetido rotulo="COFRE" titulo={semSenha ? 'Sem senha' : 'Fechado'} detalhe="Comprovantes e documentos">
+            <Cartao repetido rotulo="COFRE" titulo={semSenha ? 'Sem senha' : 'Fechado'} detalhe="Fotos e documentos">
               <button className="leve" onClick={() => ir('cofre')}>Ir ao cofre</button>
             </Cartao>
           )}

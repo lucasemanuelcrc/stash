@@ -1,31 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from './supabase.js'
 import { resumo } from './juntar.js'
 import { confirmar } from './confirmar.js'
+import Janela from './Janela.jsx'
 import { PedirSenha } from './Cofre.jsx'
+import { useFoto } from './avatar.js'
+import { CORES_AREA, corDaArea } from './cores.js'
 
-const BREVE = ['Foto de perfil', 'Cores por área', 'Lembretes de datas', 'Cofre mais forte', 'Assistente']
+const BREVE = ['Lembretes de datas', 'Cofre mais forte', 'Assistente']
 const CORES = [['lavanda', 'Lavanda'], ['rosa', 'Rosa']]
-
-function Janela({ titulo, fechar, children }) {
-  const caixa = useRef(null)
-  useEffect(() => {
-    if (!caixa.current.open) caixa.current.showModal()
-  }, [])
-  return (
-    <dialog ref={caixa} className="comando janela painel" aria-label={titulo} onClose={fechar} onClick={e => e.target === caixa.current && fechar()}>
-      <div className="entrada">
-        <h2>{titulo}</h2>
-        <button className="leve" onClick={fechar}>Fechar</button>
-      </div>
-      <div className="corpo" aria-live="polite">{children}</div>
-    </dialog>
-  )
-}
 
 export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei, semSenha, mudarTranca }) {
   const [janela, setJanela] = useState(null)
   const [aviso, setAviso] = useState('')
+  const foto = useFoto(usuario?.id)
   const dados = usuario?.user_metadata ?? {}
   const nome = dados.stash_nome
   const cor = dados.stash_cor === 'rosa' ? 'rosa' : 'lavanda'
@@ -59,7 +47,7 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
   return (
     <main className={'perfil ' + cor}>
       <section className="topo">
-        <div className="eu" aria-hidden="true">{(nome || usuario?.email || 'S')[0].toUpperCase()}</div>
+        <div className="eu" aria-hidden="true">{foto.url ? <img src={foto.url} alt="" /> : (nome || usuario?.email || 'S')[0].toUpperCase()}</div>
         <div>
           <h1>{nome || 'Seu perfil'}</h1>
           <p>{dados.stash_frase && `“${dados.stash_frase}” · `}{desde ? `no Stash desde ${new Date(desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}` : 'recém-chegado ao Stash'}</p>
@@ -91,6 +79,7 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
               <button className="leve" aria-label={semSenha ? 'Voltar a pedir a senha do cofre' : 'Desligar a senha do cofre'} onClick={() => (semSenha ? mudarTranca(false) : setJanela('tranca'))}>{semSenha ? 'Desligada' : 'Ligada'}</button>
             </div>
           )}
+          {usuario && <div className="lin"><span>Cores das áreas</span><button className="leve" onClick={() => { setAviso(''); setJanela('cores') }}>Escolher</button></div>}
           {usuario && (
             <div className="lin"><span>Cor do seu símbolo</span>
               <span className="linha">{CORES.map(([id, n]) => <button key={id} className={'cor ' + id} aria-label={n} aria-pressed={cor === id} onClick={() => salvar({ stash_cor: id })} />)}</span>
@@ -128,11 +117,25 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
       {janela === 'editar' && (
         <Janela titulo="Editar perfil" fechar={() => setJanela(null)}>
           <form className="editar" onSubmit={editar}>
+            <label>Sua foto<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { const [f] = e.target.files; if (f) foto.trocar(f); e.target.value = '' }} /></label>
+            {foto.minha && <button type="button" className="leve" onClick={foto.tirar}>Tirar a foto do Stash</button>}
+            {foto.aviso && <p role="status">{foto.aviso}</p>}
             <label>Como quer ser chamado<input name="nome" maxLength={40} autoComplete="off" defaultValue={nome} /></label>
             <label>Uma frase sua<input name="frase" maxLength={80} autoComplete="off" placeholder="Guardar para lembrar…" defaultValue={dados.stash_frase} /></label>
             {aviso && <p role="alert">{aviso}</p>}
             <button className="item claro">Salvar</button>
           </form>
+        </Janela>
+      )}
+
+      {janela === 'cores' && (
+        <Janela titulo="Cores das áreas" fechar={() => setJanela(null)}>
+          {aviso && <p role="status">{aviso}</p>}
+          {areas.map((a, k) => (
+            <div className="lin" key={a} role="group" aria-label={a}><span>{a}</span>
+              <span className="linha">{CORES_AREA.map(([cor, n]) => <button key={cor} className="amostra" style={{ background: cor }} aria-label={`${n} para ${a}`} aria-pressed={corDaArea(a, k, dados.stash_cores) === cor} onClick={() => salvar({ stash_cores: { ...dados.stash_cores, [a]: cor } })} />)}</span>
+            </div>
+          ))}
         </Janela>
       )}
 

@@ -136,11 +136,29 @@ export function pagas(f, data) {
   return [...fixos, ...faturas].sort((a, b) => b.data.localeCompare(a.data))
 }
 
-// a conta que mais combina: mesmo valor, ou o nome dela no título (a mais recente primeiro)
-export function sugerirConta(contas, titulo, cents) {
-  const limpo = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  const t = limpo(titulo)
-  const nomeia = c => t.includes(limpo(c.nome.replace(/^Fatura /, '')))
-  const mesmoValor = contas.filter(c => c.cents === cents)
-  return (mesmoValor.find(nomeia) ?? mesmoValor[0] ?? contas.find(nomeia))?.chave ?? ''
+// comprovante: tipo Pix (avulso ou anexado) ou qualquer arquivo ligado a uma conta paga
+export const ehComprovante = (doc, ligados) => doc.tipo === 'Pix' || ligados.has(doc.id)
+
+export const pastasDoCofre = (minhas, docs) => [...new Set(['Pessoal', 'Moto', 'Saúde', 'Estudo', 'Casa', ...(minhas ?? []), ...docs.map(d => d.area)])]
+
+// sem nome digitado vale o do arquivo; nome digitado para vários ganha número
+export function nomeDoDocumento(digitado, arquivo, i, total) {
+  const nome = digitado.trim()
+  if (nome) return total > 1 ? `${nome.slice(0, 115)} ${i + 1}` : nome.slice(0, 120)
+  return arquivo.replace(/\.[^.]+$/, '').trim().slice(0, 120) || 'Documento'
+}
+
+// por mês: cada conta paga uma vez (com o arquivo, se houver) e os arquivos avulsos
+export function comprovantes(quitadas, docs, porConta) {
+  const porId = new Map(docs.map(d => [d.id, d]))
+  const usados = new Set()
+  const contas = quitadas.map(c => {
+    const doc = porId.get(porConta[c.chave])
+    if (doc) usados.add(doc.id)
+    return { ...c, doc }
+  })
+  const ligados = new Set(Object.values(porConta))
+  const soltos = docs.filter(d => !usados.has(d.id) && ehComprovante(d, ligados)).map(d => ({ chave: d.id, data: d.data, nome: d.titulo, cents: d.valor_cents, doc: d }))
+  const linhas = [...contas, ...soltos].sort((a, b) => b.data.localeCompare(a.data))
+  return Object.entries(Object.groupBy(linhas, l => l.data.slice(0, 7)))
 }

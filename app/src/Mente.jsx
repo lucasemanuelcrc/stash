@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { link, porExtenso } from './entender.js'
+import { corDaArea } from './cores.js'
 
-const CORES = ['#c9d4ff', '#ffc7ec', '#e4d4ff', '#f4f5f7']
 const VELHA = 14 * 864e5
 
 // Mantém posição e velocidade de quem já existia; só os novos nascem no centro.
-function montar(antes, itens) {
+function montar(antes, itens, cores) {
   const velhos = new Map(antes.nos.map(n => [n.chave, n]))
   const nos = []
   const elos = []
@@ -17,7 +17,7 @@ function montar(antes, itens) {
   const eu = criar('eu', { titulo: 'Você', r: 42, cor: '#f4f5f7', eu: true, x: 0, y: 0 })
   ;[...new Set(itens.map(i => i.area))].forEach((area, k) => {
     const seus = itens.filter(i => i.area === area)
-    const cor = CORES[k % CORES.length]
+    const cor = corDaArea(area, k, cores)
     const centro = criar('a:' + area, { titulo: area, cor, r: 20 + Math.min(20, seus.length * 3) })
     elos.push({ a: eu, b: centro, l: 210 })
     for (const i of seus) {
@@ -28,7 +28,7 @@ function montar(antes, itens) {
   return { nos, elos }
 }
 
-export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados }) {
+export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, cores }) {
   const tela = useRef(null)
   const grafo = useRef({ nos: [], elos: [] })
   const focoRef = useRef(foco)
@@ -36,8 +36,8 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados }
   const item = itens.find(i => i.id === foco)
 
   useEffect(() => {
-    grafo.current = montar(grafo.current, itens)
-  }, [itens])
+    grafo.current = montar(grafo.current, itens, cores)
+  }, [itens, cores])
 
   useEffect(() => {
     const cv = tela.current
