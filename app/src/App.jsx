@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMemoria } from './memoria.js'
 import { aprender, limpar, prazo } from './entender.js'
 import Hoje from './Hoje.jsx'
@@ -43,7 +43,8 @@ export default function App() {
     return () => removeEventListener('keydown', tecla)
   }, [])
 
-  const ativos = db.itens.filter(i => !i.arquivado)
+  // mesma lista enquanto os itens não mudam, para a Mente não remontar o mapa à toa
+  const ativos = useMemo(() => db.itens.filter(i => !i.arquivado), [db.itens])
   const mudar = (id, campos) => setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === id ? { ...i, ...campos, mudou: Date.now() } : i)) }))
 
   const comVolta = (aviso, id, campos, antes) => {

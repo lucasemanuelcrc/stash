@@ -24,12 +24,12 @@ const FONTES = {
   orcamento: ['budgets', 'user_id'],
 }
 
-// relê quando `tela` muda, para refletir o que foi lançado no Wallet
+// relê ao abrir o Hoje ou as Finanças (as únicas que usam), para refletir o que foi lançado no Wallet
 export function useFinancas(tela) {
   const [dados, setDados] = useState(null)
   const [erro, setErro] = useState(false)
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase || (tela !== 'hoje' && tela !== 'financas')) return
     let saiu = false
     Promise.all(Object.values(FONTES).map(([t, o]) => tudo(t, o))).then(
       listas => {

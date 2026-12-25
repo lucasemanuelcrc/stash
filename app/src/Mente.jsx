@@ -96,13 +96,18 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
     const desenhar = ms => {
       const t = calmo.matches ? 0 : ms / 1000
       const { nos, elos } = grafo.current
-      for (const a of nos) {
-        for (const b of nos) {
-          if (a === b) continue
+      // cada par uma vez só: o empurrão em uma é o oposto do empurrão na outra
+      for (let i = 0; i < nos.length; i++) {
+        const a = nos[i]
+        for (let j = i + 1; j < nos.length; j++) {
+          const b = nos[j]
           const dx = a.x - b.x, dy = a.y - b.y, q = dx * dx + dy * dy || 1
           if (q < 50000) {
-            a.vx += (dx * 65) / q
-            a.vy += (dy * 65) / q
+            const fx = (dx * 65) / q, fy = (dy * 65) / q
+            a.vx += fx
+            a.vy += fy
+            b.vx -= fx
+            b.vy -= fy
           }
         }
       }

@@ -23,14 +23,17 @@ const ok = ({ data, error }) => {
   return data
 }
 
-async function baixar() {
+async function baixarItens() {
   const itens = []
   for (let de = 0; ; de += PAGINA) {
     const linhas = ok(await supabase.from('stash_items').select('item').order('id').range(de, de + PAGINA - 1))
     itens.push(...linhas.map(l => l.item))
-    if (linhas.length < PAGINA) break
+    if (linhas.length < PAGINA) return itens
   }
-  const prefs = ok(await supabase.from('stash_prefs').select('aprendido, km').maybeSingle())
+}
+
+async function baixar() {
+  const [itens, prefs] = await Promise.all([baixarItens(), supabase.from('stash_prefs').select('aprendido, km').maybeSingle().then(ok)])
   return { itens, prefs }
 }
 

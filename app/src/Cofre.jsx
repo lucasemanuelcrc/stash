@@ -142,10 +142,10 @@ function Aberto({ areas, trancar }) {
       <div className="lista">
         {erro && <p role="alert">{erro}</p>}
         {docs && !lista.length && <p className="apagado">Nada guardado aqui ainda.</p>}
-        {[...new Set(lista.map(d => nomeMes(d.data)))].map(mes => (
+        {Object.entries(Object.groupBy(lista, d => nomeMes(d.data))).map(([mes, doMes]) => (
           <section key={mes}>
             <h3 className="apagado">{mes}</h3>
-            {lista.filter(d => nomeMes(d.data) === mes).map(d => (
+            {doMes.map(d => (
               <div className="recibo" key={d.id}>
                 <span className="ponto"><Icone nome="cofre" /></span>
                 <span><b className="serif">{d.titulo}</b><br /><small className="apagado">{d.area} · {d.tipo}</small></span>
