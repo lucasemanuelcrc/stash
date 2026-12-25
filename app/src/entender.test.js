@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { entender, aprender, prazo, limpar, link, compartilhado, quando } from './entender.js'
+import { entender, aprender, prazo, limpar, link, compartilhado, quando, daSemana } from './entender.js'
 
 const frase = 'prova de banco de dados sexta'
 
@@ -72,4 +72,10 @@ test('datas escritas e faladas, contadas a partir de sexta, 25/12/2026', () => {
     'comprar detergente': null,
   }
   for (const [texto, certo] of Object.entries(casos)) assert.deepEqual(le(texto), certo, texto)
+})
+
+test('a semana traz atrasados e os próximos 7 dias, em ordem', () => {
+  const item = (id, dia) => ({ id, prazo: dia && new Date(2026, 11, dia, 12).getTime() })
+  const itens = [item('longe', 35), item('nove', 33), item('sete', 32), item('atrasado', 20), item('sem', null), item('hoje', 25)]
+  assert.deepEqual(daSemana(itens, new Date(2026, 11, 25, 9)).map(i => i.id), ['atrasado', 'hoje', 'sete'])
 })

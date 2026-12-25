@@ -130,3 +130,11 @@ export function porExtenso(inicio, fim) {
   const dia = t => new Date(t).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   return fim ? `${dia(inicio)} até ${dia(fim)}` : dia(inicio)
 }
+
+// atrasados e o que começa nos próximos 7 dias, do mais antigo ao mais distante
+export function daSemana(itens, agora = new Date()) {
+  const limite = new Date(agora)
+  limite.setHours(23, 59, 59, 999)
+  limite.setDate(limite.getDate() + 7)
+  return itens.filter(i => i.prazo && i.prazo <= limite.getTime()).sort((a, b) => a.prazo - b.prazo)
+}

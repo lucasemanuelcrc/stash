@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { link, porExtenso } from './entender.js'
 
 const CORES = ['#c9d4ff', '#ffc7ec', '#e4d4ff', '#f4f5f7']
@@ -240,7 +240,8 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
         <aside className="cartao-lateral painel" aria-live="polite">
           <small>{item.area}</small>
           <h2>{item.texto}</h2>
-          {item.prazo && <p className="apagado">{porExtenso(item.prazo, item.fim)}</p>}
+          <p className="apagado">{item.prazo ? porExtenso(item.prazo, item.fim) : 'Sem data'}</p>
+          <Datas key={item.id} item={item} mudar={mudar} />
           {endereco && <p><a href={endereco} target="_blank" rel="noreferrer">Abrir o link</a></p>}
           <div className="linha">
             <button className="item claro" disabled={item.forca >= 3} onClick={() => mudar(item.id, { forca: item.forca + 1, alimentado: Date.now() })}>Alimentar</button>
@@ -250,5 +251,25 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
         </aside>
       )}
     </main>
+  )
+}
+
+const paraCampo = t => (t ? new Date(t).toLocaleDateString('en-CA') : '')
+// enquanto o ano está sendo digitado o campo passa por 0002, 0020...: só guarda data completa
+const doCampo = v => (v >= '2000' ? new Date(`${v}T12:00`).getTime() : null)
+
+function Datas({ item, mudar }) {
+  const [limpezas, setLimpezas] = useState(0)
+  const salvar = (prazo, fim) => mudar(item.id, { prazo, fim: fim > prazo ? fim : null })
+  return (
+    <div className="editar-data" key={limpezas}>
+      <label>Data<input type="date" defaultValue={paraCampo(item.prazo)} onChange={e => { const t = doCampo(e.target.value); if (t) salvar(t, item.fim) }} /></label>
+      {item.prazo && (
+        <>
+          <label>Até (opcional)<input type="date" min={paraCampo(item.prazo)} defaultValue={paraCampo(item.fim)} onChange={e => salvar(item.prazo, doCampo(e.target.value))} /></label>
+          <button className="leve" onClick={() => { mudar(item.id, { prazo: null, fim: null }); setLimpezas(limpezas + 1) }}>Tirar data</button>
+        </>
+      )}
+    </div>
   )
 }
