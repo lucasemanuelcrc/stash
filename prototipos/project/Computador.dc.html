@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Stash - Computador</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#f2b84b}a:hover{color:#ffd27a}
+</style>
+</helmet>
+<div style="min-height:800px;background:#14151a;color:#f1efe9;font-family:Inter,sans-serif;display:flex;flex-wrap:wrap">
+  <nav style="flex:1 1 200px;max-width:100%;box-sizing:border-box;padding:28px 20px;border-right:1px solid #2a2c34;display:flex;flex-direction:column;gap:6px">
+    <span style="font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;margin-bottom:18px">Stash</span>
+    <a href="#hoje" style="min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:10px;background:#202229;text-decoration:none;font-weight:600">Hoje</a>
+    <a href="#tudo" style="min-height:44px;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:#f1efe9">Tudo</a>
+    <a href="#hoje" style="min-height:44px;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:#f1efe9">Tarefas e datas</a>
+    <a href="#hoje" style="min-height:44px;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:#f1efe9">Comprovantes</a>
+    <a href="#hoje" style="min-height:44px;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:#f1efe9">Ideias</a>
+    <a href="#hoje" style="min-height:44px;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:#f1efe9">Minha moto</a>
+  </nav>
+  <main id="hoje" style="flex:999 1 560px;min-width:0;padding:32px;display:flex;flex-direction:column;gap:22px">
+    <input aria-label="Guardar ou buscar" placeholder="Escreva, cole um link ou busque…" style="height:56px;border:1px solid #3a3d47;border-radius:16px;background:#202229;color:#f1efe9;padding:0 18px;font:16px Inter">
+    <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:36px">Hoje</h1>
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <div style="flex:1 1 240px;background:#f2b84b;color:#14151a;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12px;font-weight:600">VENCE HOJE</span><span style="font-size:19px;font-weight:600">Pagar a internet</span><button style="height:44px;border:0;border-radius:12px;background:#14151a;color:#f1efe9;font:600 14px Inter">Feito</button></div>
+      <div style="flex:1 1 240px;background:#202229;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12px;font-weight:600;color:#f2b84b">UMA PERGUNTA</span><span style="font-size:17px">Quantos km a moto está marcando?</span><input aria-label="Quilometragem" placeholder="ex.: 17.650" style="height:44px;border:1px solid #3a3d47;border-radius:12px;background:#14151a;color:#f1efe9;padding:0 12px;font:15px Inter"></div>
+      <div style="flex:1 1 240px;background:#202229;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12px;font-weight:600;color:#f2b84b">REVISITAR</span><span style="font-size:17px">Reel: app de controle de estoque</span><button style="height:44px;border:0;border-radius:12px;background:#3a3d47;color:#f1efe9;font:600 14px Inter">Virar projeto</button></div>
+    </div>
+    <h2 id="tudo" style="margin:8px 0 0;font-size:16px">Guardado recentemente</h2>
+    <div style="display:flex;flex-direction:column;background:#202229;border-radius:18px;padding:4px 18px">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:16px 0;border-bottom:1px solid #2f313a"><span>Comprovante Pix: oficina</span><span style="color:#a5a49d">#pix #moto · hoje</span></div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:16px 0;border-bottom:1px solid #2f313a"><span>Ideia: lembrar contas que se repetem</span><span style="color:#a5a49d">#ideia · hoje</span></div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:16px 0"><span>TikTok: automação com Python</span><span style="color:#a5a49d">#projeto · terça</span></div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

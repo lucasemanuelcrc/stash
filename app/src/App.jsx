@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react'
+import { useMemoria } from './memoria.js'
+import { aprender, limpar, prazo } from './entender.js'
+import Hoje from './Hoje.jsx'
+import Mente from './Mente.jsx'
+import Cofre from './Cofre.jsx'
+import Barra from './Barra.jsx'
+import Icone from './Icone.jsx'
+
+const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre']]
+
+export default function App() {
+  const [db, setDb, erro] = useMemoria()
+  const [tela, setTela] = useState('hoje')
+  const [barra, setBarra] = useState(false)
+  const [foco, setFoco] = useState(null)
+
+  useEffect(() => {
+    const tecla = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setBarra(aberta => !aberta)
+      }
+    }
+    addEventListener('keydown', tecla)
+    return () => removeEventListener('keydown', tecla)
+  }, [])
+
+  const ativos = db.itens.filter(i => !i.arquivado)
+  const mudar = (id, campos) => setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === id ? { ...i, ...campos } : i)) }))
+
+  function guardar(texto, area, palpite, ensinar) {
+    const item = { id: crypto.randomUUID(), texto: limpar(texto), original: texto, area, criado: Date.now(), prazo: prazo(texto), forca: 0 }
+    setDb(d => ({
+      ...d,
+      itens: [...d.itens, item],
+      aprendido: ensinar ? aprender(d.aprendido, texto, area, palpite) : d.aprendido,
+    }))
+    return item.id
+  }
+
+  const verNaMente = id => {
+    setFoco(id)
+    setTela('mente')
+    setBarra(false)
+  }
+
+  return (
+    <>
+      <div className="luz um" />
+      <div className="luz dois" />
+      <span className="marca serif">Stash</span>
+      {erro && <p className="alerta" role="alert">Não consegui salvar neste navegador. O que você guardar pode se perder.</p>}
+
+      {tela === 'hoje' && <Hoje db={db} ativos={ativos} mudar={mudar} setDb={setDb} ir={setTela} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
+      {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} />}
+      {tela === 'cofre' && <Cofre />}
+
+      <div className="base">
+        <button className="chamar painel" onClick={() => setBarra(true)}>
+          <span>Guarde ou busque…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <nav className="dock painel" aria-label="Telas">
+          {TELAS.map(([id, icone, nome]) => (
+            <button key={id} className={'ponto' + (tela === id ? ' claro' : '')} aria-label={nome} aria-current={tela === id ? 'page' : undefined} title={nome} onClick={() => { setFoco(null); setTela(id) }}>
+              <Icone nome={icone} />
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {barra && <Barra db={db} ativos={ativos} guardar={guardar} fechar={() => setBarra(false)} verNaMente={verNaMente} />}
+    </>
+  )
+}

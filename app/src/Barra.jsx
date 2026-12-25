@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react'
+import { PALPITES, entender, prazo, semAcento } from './entender.js'
+import Icone from './Icone.jsx'
+
+const Fala = window.SpeechRecognition || window.webkitSpeechRecognition
+
+export default function Barra({ db, ativos, guardar, fechar, verNaMente }) {
+  const [texto, setTexto] = useState('')
+  const [duvida, setDuvida] = useState(null)
+  const [outra, setOutra] = useState('')
+  const [feito, setFeito] = useState(null)
+  const [aviso, setAviso] = useState('')
+  const caixa = useRef(null)
+  const voz = useRef(null)
+
+  useEffect(() => {
+    if (!caixa.current.open) caixa.current.showModal()
+    return () => voz.current?.abort()
+  }, [])
+
+  const t = texto.trim()
+  const r = t ? entender(t, db.aprendido) : null
+  const achados = t
+    ? ativos.filter(i => semAcento(i.texto).includes(semAcento(t))).slice(0, 3)
+    : ativos.slice(-3).reverse()
+
+  function concluir(area, palpite, ensinar) {
+    const id = guardar(t, area, palpite, ensinar)
+    setFeito({ id, area, nova: !ativos.some(i => i.area === area) })
+    setTexto('')
+    setDuvida(null)
+    setOutra('')
+  }
+
+  function enviar(e) {
+    e.preventDefault()
+    if (!r) return
+    r.certeza ? concluir(r.area) : setDuvida(r)
+  }
+
+  function ouvir() {
+    if (!Fala) return setAviso('Este navegador não reconhece voz. No Chrome costuma funcionar.')
+    voz.current?.abort()
+    const rec = new Fala()
+    voz.current = rec
+    rec.lang = 'pt-BR'
+    rec.onresult = e => { setTexto(e.results[0][0].transcript); setAviso('') }
+    rec.onerror = () => setAviso('Não consegui ouvir. Verifique a permissão do microfone.')
+    setAviso('Ouvindo…')
+    rec.start()
+  }
+
+  const opcoes = duvida
+    ? [...new Set([...ativos.map(i => i.area), ...Object.keys(PALPITES)])].filter(a => a !== duvida.area).slice(0, 4)
+    : []
+  const data = t ? prazo(t) : null
+
+  return (
+    <dialog ref={caixa} className="comando painel" aria-label="Guardar ou buscar" onClose={fechar} onClick={e => e.target === caixa.current && fechar()}>
+      <form className="entrada" onSubmit={enviar}>
+        <input autoFocus className="serif" aria-label="No que está pensando?" placeholder="No que está pensando?" value={texto} onChange={e => { setTexto(e.target.value); setDuvida(null); setFeito(null) }} />
+        <button type="button" className="ponto" aria-label="Falar em vez de digitar" onClick={ouvir}><Icone nome="mic" /></button>
+      </form>
+
+      <div className="corpo" aria-live="polite">
+        {aviso && <p className="apagado">{aviso}</p>}
+
+        {duvida ? (
+          <div className="duvida">
+            <h2>{duvida.area ? <>Isso é <em>{duvida.area}</em>?</> : 'Onde isso mora?'}</h2>
+            <div className="linha">
+              {duvida.area && <button className="item claro" onClick={() => concluir(duvida.area, duvida.area, true)}>Sim, é {duvida.area}</button>}
+              {opcoes.map(a => <button key={a} className="item sel" onClick={() => concluir(a, duvida.area, true)}>{a}</button>)}
+            </div>
+            <form className="linha" onSubmit={e => { e.preventDefault(); if (outra.trim()) concluir(outra.trim(), duvida.area, true) }}>
+              <input aria-label="Nome de outra área" placeholder="Outra área…" value={outra} onChange={e => setOutra(e.target.value)} />
+              <button className="item sel">Criar</button>
+            </form>
+          </div>
+        ) : feito ? (
+          <div className="duvida">
+            <h2>{feito.nova ? 'Nasceu uma bolinha: ' : 'Guardado em '}<em>{feito.area}</em></h2>
+            <button className="item sel" onClick={() => verNaMente(feito.id)}>Ver na Mente</button>
+          </div>
+        ) : (
+          <>
+            {t && (
+              <button className="opcao sel" onClick={enviar}>
+                <Icone nome="mais" />
+                <span>Guardar{r.certeza && <> em <b>{r.area}</b></>}{data && `, para ${new Date(data).toLocaleDateString('pt-BR', { weekday: 'long' })}`}</span>
+                <kbd>Enter</kbd>
+              </button>
+            )}
+            {!t && achados.length > 0 && <p className="apagado rotulo">RECENTES</p>}
+            {achados.map(i => (
+              <button key={i.id} className="opcao" onClick={() => verNaMente(i.id)}>
+                <Icone nome={t ? 'busca' : 'mente'} />
+                <span>{i.texto}</span>
+                <kbd>{i.area}</kbd>
+              </button>
+            ))}
+            {!t && !achados.length && <p className="apagado rotulo">Use # para escolher a área e escreva o dia para marcar a data.</p>}
+          </>
+        )}
+      </div>
+    </dialog>
+  )
+}

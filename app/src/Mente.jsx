@@ -1,0 +1,228 @@
+import { useEffect, useRef } from 'react'
+import { link } from './entender.js'
+
+const CORES = ['#c9d4ff', '#ffc7ec', '#e4d4ff', '#f4f5f7']
+const VELHA = 14 * 864e5
+
+// Mantém posição e velocidade de quem já existia; só os novos nascem no centro.
+function montar(antes, itens) {
+  const velhos = new Map(antes.nos.map(n => [n.chave, n]))
+  const nos = []
+  const elos = []
+  const criar = (chave, dados) => {
+    const n = { x: (Math.random() - 0.5) * 90, y: (Math.random() - 0.5) * 90, vx: 0, vy: 0, fase: Math.random() * 9, nasce: 0, ...velhos.get(chave), ...dados, chave }
+    nos.push(n)
+    return n
+  }
+  const eu = criar('eu', { titulo: 'Você', r: 42, cor: '#f4f5f7', eu: true, x: 0, y: 0 })
+  ;[...new Set(itens.map(i => i.area))].forEach((area, k) => {
+    const seus = itens.filter(i => i.area === area)
+    const cor = CORES[k % CORES.length]
+    const centro = criar('a:' + area, { titulo: area, cor, r: 20 + Math.min(20, seus.length * 3) })
+    elos.push({ a: eu, b: centro, l: 210 })
+    for (const i of seus) {
+      const m = criar('i:' + i.id, { titulo: i.texto, id: i.id, cor, r: 9 + i.forca * 4, velha: Date.now() - (i.alimentado ?? i.criado) > VELHA })
+      elos.push({ a: centro, b: m, l: 110 })
+    }
+  })
+  return { nos, elos }
+}
+
+export default function Mente({ itens, foco, setFoco, mudar }) {
+  const tela = useRef(null)
+  const grafo = useRef({ nos: [], elos: [] })
+  const focoRef = useRef(foco)
+  focoRef.current = foco
+  const item = itens.find(i => i.id === foco)
+
+  useEffect(() => {
+    grafo.current = montar(grafo.current, itens)
+  }, [itens])
+
+  useEffect(() => {
+    const cv = tela.current
+    const g = cv.getContext('2d')
+    const calmo = matchMedia('(prefers-reduced-motion: reduce)')
+    const cam = { x: 0, y: 0 }
+    const arrasto = { x: 0, y: 0 }
+    let W, H, zoom, quadro, pego = null, ultimo = null, andou = 0
+
+    const medir = () => {
+      const d = devicePixelRatio || 1
+      W = cv.clientWidth
+      H = cv.clientHeight
+      cv.width = W * d
+      cv.height = H * d
+      g.setTransform(d, 0, 0, d, 0, 0)
+      zoom = Math.max(0.6, Math.min(1.2, Math.min(W / 900, H / 760)))
+    }
+    const naTela = n => ({ x: (n.x - cam.x) * zoom + W / 2, y: (n.y - cam.y) * zoom + H / 2 })
+    const achar = (x, y) => grafo.current.nos.find(n => {
+      const p = naTela(n)
+      return Math.hypot(p.x - x, p.y - y) < Math.max(24, n.r * zoom + 10)
+    })
+
+    cv.onpointerdown = e => {
+      cv.setPointerCapture(e.pointerId)
+      ultimo = { x: e.clientX, y: e.clientY }
+      andou = 0
+      pego = achar(e.offsetX, e.offsetY)
+    }
+    cv.onpointermove = e => {
+      if (!ultimo) return void (cv.style.cursor = achar(e.offsetX, e.offsetY) ? 'pointer' : 'grab')
+      const dx = e.clientX - ultimo.x
+      const dy = e.clientY - ultimo.y
+      ultimo = { x: e.clientX, y: e.clientY }
+      andou += Math.abs(dx) + Math.abs(dy)
+      if (pego && !pego.eu) {
+        pego.x += dx / zoom
+        pego.y += dy / zoom
+      } else {
+        arrasto.x -= dx / zoom
+        arrasto.y -= dy / zoom
+      }
+    }
+    cv.onpointerup = () => {
+      if (andou < 8) setFoco(pego?.id ?? null)
+      pego = ultimo = null
+    }
+    cv.onpointercancel = () => { pego = ultimo = null }
+    const roda = e => {
+      e.preventDefault()
+      zoom = Math.max(0.35, Math.min(2.5, zoom * (e.deltaY < 0 ? 1.1 : 0.9)))
+    }
+    cv.addEventListener('wheel', roda, { passive: false })
+
+    const desenhar = ms => {
+      const t = calmo.matches ? 0 : ms / 1000
+      const { nos, elos } = grafo.current
+      for (const a of nos) {
+        for (const b of nos) {
+          if (a === b) continue
+          const dx = a.x - b.x, dy = a.y - b.y, q = dx * dx + dy * dy || 1
+          if (q < 50000) {
+            a.vx += (dx * 65) / q
+            a.vy += (dy * 65) / q
+          }
+        }
+      }
+      for (const { a, b, l } of elos) {
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = ((d - l) / d) * 0.005
+        a.vx += dx * f
+        a.vy += dy * f
+        b.vx -= dx * f
+        b.vy -= dy * f
+      }
+      for (const n of nos) {
+        if (n.eu || n === pego) {
+          n.vx = n.vy = 0
+          continue
+        }
+        n.vx *= 0.85
+        n.vy *= 0.85
+        n.x += n.vx
+        n.y += n.vy
+      }
+      const aberto = nos.find(n => n.id && n.id === focoRef.current)
+      const alvo = aberto ? { x: aberto.x + 180 / zoom, y: aberto.y } : arrasto
+      const passo = calmo.matches ? 1 : 0.07
+      cam.x += (alvo.x - cam.x) * passo
+      cam.y += (alvo.y - cam.y) * passo
+
+      g.clearRect(0, 0, W, H)
+      elos.forEach((e, k) => {
+        const a = naTela(e.a), b = naTela(e.b)
+        const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.18, my = (a.y + b.y) / 2 - (b.x - a.x) * 0.18
+        g.globalAlpha = 0.4
+        g.strokeStyle = e.b.cor
+        g.lineWidth = 1.4
+        g.setLineDash(e.b.velha ? [3, 7] : [])
+        g.beginPath()
+        g.moveTo(a.x, a.y)
+        g.quadraticCurveTo(mx, my, b.x, b.y)
+        g.stroke()
+        g.setLineDash([])
+        if (!calmo.matches) {
+          const u = (t * 0.22 + k * 0.37) % 1, v = 1 - u
+          g.globalAlpha = Math.sin(u * Math.PI)
+          g.fillStyle = '#fff'
+          g.beginPath()
+          g.arc(v * v * a.x + 2 * v * u * mx + u * u * b.x, v * v * a.y + 2 * v * u * my + u * u * b.y, 2, 0, 7)
+          g.fill()
+        }
+      })
+      for (const n of nos) {
+        const p = naTela(n)
+        n.nasce += (1 - n.nasce) * (calmo.matches ? 1 : 0.04)
+        const r = n.r * zoom * n.nasce * (n === aberto ? 1.3 : 1)
+        g.globalAlpha = n.velha ? 0.35 + 0.2 * Math.sin(t * 2 + n.fase) : 1
+        const brilho = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3 + 1)
+        brilho.addColorStop(0, n.cor + '55')
+        brilho.addColorStop(1, n.cor + '00')
+        g.fillStyle = brilho
+        g.beginPath()
+        g.arc(p.x, p.y, r * 3 + 1, 0, 7)
+        g.fill()
+        g.fillStyle = n.cor
+        g.beginPath()
+        for (let i = 0; i <= 28; i++) {
+          const a = (i / 28) * Math.PI * 2, k = r * (1 + 0.07 * Math.sin(a * 3 + t * 1.6 + n.fase))
+          g[i ? 'lineTo' : 'moveTo'](p.x + Math.cos(a) * k, p.y + Math.sin(a) * k)
+        }
+        g.fill()
+        g.textAlign = 'center'
+        g.fillStyle = n.eu ? '#0b0c0e' : '#f4f5f7'
+        g.font = n.eu ? 'italic 300 20px Fraunces, Georgia, serif' : n.id ? '500 13px Figtree, sans-serif' : '300 22px Fraunces, Georgia, serif'
+        g.fillText(n.titulo.length > 24 ? n.titulo.slice(0, 23) + '…' : n.titulo, p.x, n.eu ? p.y + 7 : p.y + r + 20)
+      }
+      g.globalAlpha = 1
+      quadro = requestAnimationFrame(desenhar)
+    }
+
+    const observador = new ResizeObserver(medir)
+    observador.observe(cv)
+    medir()
+    quadro = requestAnimationFrame(desenhar)
+    return () => {
+      cancelAnimationFrame(quadro)
+      observador.disconnect()
+      cv.removeEventListener('wheel', roda)
+    }
+  }, [setFoco])
+
+  useEffect(() => {
+    const tecla = e => e.key === 'Escape' && setFoco(null)
+    addEventListener('keydown', tecla)
+    return () => removeEventListener('keydown', tecla)
+  }, [setFoco])
+
+  const areas = new Set(itens.map(i => i.area)).size
+  const endereco = item && link(item.original)
+
+  return (
+    <main className="mente">
+      <canvas ref={tela} role="img" aria-label="Mapa dos seus pensamentos" />
+      <header>
+        <h1>Sua mente</h1>
+        <span className="apagado">{itens.length ? `${areas} área(s) · ${itens.length} pensamento(s)` : 'Vazia por enquanto. Aperte Ctrl K e guarde algo.'}</span>
+      </header>
+      {/* caminho por teclado e leitor de tela: o canvas não é navegável */}
+      <nav className="so-teclado" aria-label="Pensamentos">
+        {itens.map(i => <button key={i.id} onClick={() => setFoco(i.id)}>{i.area}: {i.texto}</button>)}
+      </nav>
+      {item && (
+        <aside className="cartao-lateral painel" aria-live="polite">
+          <small>{item.area}</small>
+          <h2>{item.texto}</h2>
+          {item.prazo && <p className="apagado">{new Date(item.prazo).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
+          {endereco && <p><a href={endereco} target="_blank" rel="noreferrer">Abrir o link</a></p>}
+          <div className="linha">
+            <button className="item claro" disabled={item.forca >= 3} onClick={() => mudar(item.id, { forca: item.forca + 1, alimentado: Date.now() })}>Alimentar</button>
+            <button className="item sel" onClick={() => { mudar(item.id, { arquivado: true }); setFoco(null) }}>Arquivar</button>
+            <button className="item sel" onClick={() => setFoco(null)}>Fechar</button>
+          </div>
+        </aside>
+      )}
+    </main>
+  )
+}
