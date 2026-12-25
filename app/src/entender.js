@@ -2,7 +2,7 @@
 export const semAcento = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 export const PALPITES = {
-  Estudo: 'prova estudar estudo aula faculdade curso python java sql redes',
+  Estudo: 'prova estudar estudo aula faculdade curso python java sql redes avaliacao',
   Moto: 'moto oleo capacete corrente pneu oficina',
   Dinheiro: 'pix pagar boleto conta comprar salario fatura',
   Projetos: 'projeto app sistema site ideia',

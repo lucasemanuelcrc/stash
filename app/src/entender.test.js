@@ -84,3 +84,5 @@ test('"comprar" não vira assunto aprendido, nem o que já estava guardado', () 
   assert.deepEqual(aprender({}, 'comprar café', 'Dinheiro', 'Dinheiro'), {})
   assert.deepEqual(entender('comprar pão', { comprar: 'Dinheiro' }), { area: 'Dinheiro', certeza: false })
 })
+
+test('avaliação é assunto de estudo', () => assert.equal(entender('Avaliação Final Online', {}).area, 'Estudo'))

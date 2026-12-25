@@ -79,13 +79,6 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
               <button className="leve" aria-label={semSenha ? 'Voltar a pedir a senha do cofre' : 'Desligar a senha do cofre'} onClick={() => (semSenha ? mudarTranca(false) : setJanela('tranca'))}>{semSenha ? 'Desligada' : 'Ligada'}</button>
             </div>
           )}
-          {usuario && (
-            <div className="lin"><span>Google Agenda</span>
-              <button className="leve" disabled={!agenda.temChave} onClick={agenda.ligada ? agenda.desconectar : agenda.conectar}>{!agenda.temChave ? 'Falta a chave' : agenda.ligada ? 'Desconectar' : 'Conectar'}</button>
-            </div>
-          )}
-          {usuario && agenda.escondidos > 0 && <div className="lin"><span>Ocultos da agenda · {agenda.escondidos}</span><button className="leve" onClick={agenda.mostrarTudo}>Mostrar todos</button></div>}
-          {agenda.aviso && <p role="status">{agenda.aviso}</p>}
           {usuario && <div className="lin"><span>Cores das áreas</span><button className="leve" onClick={() => { setAviso(''); setJanela('cores') }}>Escolher</button></div>}
           {usuario && (
             <div className="lin"><span>Cor do seu símbolo</span>
@@ -108,6 +101,13 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
             <>
               <div className="lin"><span>E-mail</span><span className="quebra">{usuario.email}</span></div>
               <div className="lin"><span>Sincronizado</span><span>{erro ? 'com problema' : sincronizado ? `às ${new Date(sincronizado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'aguardando…'}</span></div>
+              {usuario && (
+                <div className="lin"><span>Google Agenda</span>
+                  <button className="leve" disabled={!agenda.temChave} onClick={agenda.ligada ? agenda.desconectar : agenda.conectar}>{!agenda.temChave ? 'Falta a chave' : agenda.ligada ? 'Desconectar' : 'Conectar'}</button>
+                </div>
+              )}
+              {usuario && agenda.escondidos > 0 && <div className="lin"><span>Ocultos da agenda · {agenda.escondidos}</span><button className="leve" onClick={agenda.mostrarTudo}>Mostrar todos</button></div>}
+              {agenda.aviso && <p role="status">{agenda.aviso}</p>}
               {/* scope local: sair daqui não derruba a sessão do Wallet */}
               <div className="lin"><span>Sessão neste navegador</span><button className="leve" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sair</button></div>
             </>

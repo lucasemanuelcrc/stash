@@ -8,7 +8,9 @@ const CHAVE = import.meta.env.VITE_GOOGLE_CLIENT_ID || '723263088051-h1c659c0h1c
 const ESCOPOS = 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks.readonly'
 const DIA = 864e5
 
-const ler = () => JSON.parse(sessionStorage.getItem('stash-google') ?? 'null')
+// a autorização (só leitura, cerca de 1 hora) vale para todas as abas e sai junto com o login
+const ler = () => JSON.parse(localStorage.getItem('stash-google') ?? 'null')
+supabase?.auth.onAuthStateChange(evento => evento === 'SIGNED_OUT' && localStorage.removeItem('stash-google'))
 
 function carregarGoogle() {
   if (document.getElementById('gsi')) return
@@ -59,7 +61,7 @@ export function useAgenda(usuario) {
       setItens(lido.itens)
       setAviso(lido.semTarefas ? 'Li os eventos, mas não as tarefas. Confira se a Google Tasks API está ativada.' : '')
     } catch (e) {
-      if (e.status === 401) sessionStorage.removeItem('stash-google')
+      if (e.status === 401) localStorage.removeItem('stash-google')
       setItens(null)
       setAviso('Não consegui ler a agenda. Toque em atualizar.')
     }
@@ -84,7 +86,7 @@ export function useAgenda(usuario) {
       scope: ESCOPOS,
       callback: r => {
         if (r.error) return setAviso('O Google não autorizou. Tente de novo.')
-        sessionStorage.setItem('stash-google', JSON.stringify({ uid, token: r.access_token, ate: Date.now() + (r.expires_in - 60) * 1000 }))
+        localStorage.setItem('stash-google', JSON.stringify({ uid, token: r.access_token, ate: Date.now() + (r.expires_in - 60) * 1000 }))
         localStorage.setItem('stash-agenda', uid)
         setLigada(uid)
         atualizar(r.access_token)
@@ -96,7 +98,7 @@ export function useAgenda(usuario) {
   function desconectar() {
     const t = ler()
     if (t) window.google?.accounts.oauth2.revoke(t.token)
-    sessionStorage.removeItem('stash-google')
+    localStorage.removeItem('stash-google')
     localStorage.removeItem('stash-agenda')
     setLigada(null)
     setItens(null)

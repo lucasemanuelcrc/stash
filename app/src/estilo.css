@@ -176,7 +176,7 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 @media (prefers-reduced-motion:reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none !important } }
 
 /* perfil, em uma tela só */
-.perfil { --tom:var(--lavanda); height:100vh; max-width:1200px; margin:auto; padding:clamp(56px,9vh,88px) 40px 108px; display:grid; grid-template-rows:auto minmax(0,340px) auto; align-content:center; gap:clamp(14px,3vh,28px) }
+.perfil { --tom:var(--lavanda); height:100vh; max-width:1200px; margin:auto; padding:clamp(56px,9vh,88px) 40px 108px; display:grid; grid-template-rows:auto minmax(0,390px) auto; align-content:center; gap:clamp(14px,3vh,28px) }
 .perfil.rosa { --tom:var(--rosa) }
 .topo { display:flex; align-items:center; gap:32px }
 .eu { flex:none; width:clamp(104px,17vh,150px); aspect-ratio:1; display:grid; place-items:center; border-radius:43% 57% 61% 39% / 49% 45% 55% 51%; background:radial-gradient(circle at 35% 30%, var(--tom), var(--fundo) 130%); box-shadow:0 0 70px color-mix(in srgb, var(--tom) 40%, transparent); color:var(--fundo); font:italic 300 clamp(48px,8vh,72px) Fraunces, serif }
@@ -207,7 +207,7 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 .arquivo { display:flex; align-items:center; gap:10px; padding:10px }
 .arquivo span { flex:1; min-width:0; display:flex; flex-direction:column }
 .arquivo b { font-weight:500; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
-@media (max-height:700px) { .perfil { padding-top:44px; padding-bottom:88px } .breve { padding:8px 18px } .perfil .lin { min-height:38px } }
+@media (max-height:760px) { .perfil { padding-top:40px; padding-bottom:88px; gap:12px } .breve { padding:8px 18px } .perfil .lin { min-height:36px } .perfil select { min-height:34px } }
 
 .so-celular { display:none }
 @media (min-width:701px) { body { min-width:900px } body:has(.entrar) { min-width:0 } }
