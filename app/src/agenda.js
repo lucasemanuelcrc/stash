@@ -8,9 +8,23 @@ const meiaNoite = data => new Date(data + 'T00:00').getTime()
 
 export const deEventos = eventos => eventos
   .filter(e => e.status !== 'cancelled' && !FORA.includes(e.eventType) && e.start)
-  .map(e => ({ id: e.id, titulo: e.summary || 'Sem título', prazo: e.start.date ? meiaNoite(e.start.date) : Date.parse(e.start.dateTime), hora: !!e.start.dateTime, link: e.htmlLink }))
+  .map(e => ({ id: e.id, titulo: e.summary || 'Sem título', prazo: e.start.date ? meiaNoite(e.start.date) : Date.parse(e.start.dateTime), hora: !!e.start.dateTime, link: e.htmlLink, serie: e.recurringEventId }))
 
 // tarefas (os antigos "lembretes") só têm o dia; concluídas e sem data não entram
 export const deTarefas = tarefas => tarefas
   .filter(t => t.status !== 'completed' && t.due)
   .map(t => ({ id: t.id, titulo: t.title || 'Sem título', prazo: meiaNoite(t.due.slice(0, 10)), hora: false, link: t.webViewLink }))
+
+// o que vira ponto na Mente: os próximos 30 dias, cada repetição uma vez, na área que o título sugere
+export function paraMente(itens, agora, areaDe) {
+  const hoje = new Date(agora).setHours(0, 0, 0, 0)
+  const vistos = new Set()
+  return itens
+    .filter(i => i.prazo >= hoje && i.prazo < hoje + 30 * 864e5)
+    .filter(i => !i.serie || (!vistos.has(i.serie) && vistos.add(i.serie)))
+    .map(i => ({ id: 'g:' + i.id, chave: i.serie ?? i.id, texto: i.titulo, area: areaDe(i.titulo) ?? 'Agenda', forca: 1, criado: agora, prazo: i.prazo, hora: i.hora, link: i.link, google: true }))
+}
+
+// ocultar vale para a série inteira de um evento que se repete
+export const chaveDe = i => i.chave ?? i.serie ?? i.id
+export const visiveis = (itens, ocultos) => itens.filter(i => !ocultos.includes(chaveDe(i)))

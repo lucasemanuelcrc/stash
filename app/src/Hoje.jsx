@@ -36,7 +36,7 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
     <li key={(i.google ? 'g' : '') + i.id} className={(i.fim ?? i.prazo) < inicioDoDia ? 'atrasado' : undefined}>
       <span>{quandoCurto(i)}</span>
       {i.google
-        ? <a className="nome" href={i.link} target="_blank" rel="noreferrer" title="Abrir no Google"><span>{i.hora ? new Date(i.prazo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' : ''}{i.texto}</span></a>
+        ? <><a className="nome" href={i.link} target="_blank" rel="noreferrer" title="Abrir no Google"><span>{i.hora ? new Date(i.prazo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' : ''}{i.texto}</span></a><button className="leve" onClick={() => agenda.ocultar(i)} aria-label={`Ocultar: ${i.texto}`}>Ocultar</button></>
         : <><button className="nome" onClick={() => verNaMente(i.id)}><span>{i.texto}</span></button><button className="leve" onClick={() => concluirData(i)} aria-label={`Feito: ${i.texto}`}>Feito</button></>}
     </li>
   )

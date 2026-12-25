@@ -1,6 +1,7 @@
 // Google Agenda, só leitura, pelo login oficial do Google (sem servidor). Nada é gravado no banco.
 import { useEffect, useState } from 'react'
-import { agendasMinhas, deEventos, deTarefas } from './agenda.js'
+import { agendasMinhas, chaveDe, deEventos, deTarefas, visiveis } from './agenda.js'
+import { supabase } from './supabase.js'
 
 // o ID do cliente é público (vai no código de qualquer site) e só funciona nos endereços cadastrados no Google
 const CHAVE = import.meta.env.VITE_GOOGLE_CLIENT_ID || '723263088051-h1c659c0h1c0lqemjaespgnk1sl88odf.apps.googleusercontent.com'
@@ -43,7 +44,10 @@ async function baixar(token) {
   return { itens: [...a.value, ...(b.value ?? [])].sort((x, y) => x.prazo - y.prazo), semTarefas: b.status === 'rejected' }
 }
 
-export function useAgenda(uid) {
+export function useAgenda(usuario) {
+  const uid = usuario?.id
+  // só os códigos dos ocultos vão para a conta (valem no computador e no celular), nunca o conteúdo
+  const ocultos = usuario?.user_metadata.stash_ocultos ?? []
   const [ligada, setLigada] = useState(() => localStorage.getItem('stash-agenda'))
   const [itens, setItens] = useState(null) // null: ainda não lida
   const [aviso, setAviso] = useState('')
@@ -99,5 +103,13 @@ export function useAgenda(uid) {
     setAviso('')
   }
 
-  return { temChave: !!CHAVE, ligada: minha, itens, aviso, conectar, desconectar }
+  async function guardarOcultos(lista) {
+    const { error } = await supabase.auth.updateUser({ data: { stash_ocultos: lista } })
+    if (error) setAviso('Não consegui salvar. Verifique a conexão.')
+  }
+  // shortcut: guarda os últimos 100 ocultos, para o login não ficar pesado; criar tabela se faltar.
+  const ocultar = item => guardarOcultos([...ocultos, chaveDe(item)].slice(-100))
+  const mostrarTudo = () => guardarOcultos([])
+
+  return { temChave: !!CHAVE, ligada: minha, itens: itens && visiveis(itens, ocultos), escondidos: ocultos.length, aviso, conectar, desconectar, ocultar, mostrarTudo }
 }

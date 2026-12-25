@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useMemo, useState, ViewTransition } from 'react'
 import { useMemoria } from './memoria.js'
-import { PALPITES, aprender, compartilhado, limpar, quando } from './entender.js'
+import { entender, PALPITES, aprender, compartilhado, limpar, quando } from './entender.js'
 import Hoje from './Hoje.jsx'
 import Mente from './Mente.jsx'
 import Cofre from './Cofre.jsx'
@@ -11,6 +11,7 @@ import { excluido } from './juntar.js'
 import { confirmar } from './confirmar.js'
 import { useFinancas } from './useFinancas.js'
 import { useAgenda } from './useAgenda.js'
+import { paraMente } from './agenda.js'
 import Barra from './Barra.jsx'
 import Sei from './Sei.jsx'
 import { analisar, perguntaDoDia, relacionados } from './assuntos.js'
@@ -47,7 +48,7 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
   const semSenha = !!usuario && livre === usuario.id
-  const agenda = useAgenda(usuario?.id)
+  const agenda = useAgenda(usuario)
   // só mudança dentro de startTransition anima
   const ir = id => startTransition(() => setTela(id))
 
@@ -156,7 +157,7 @@ export default function App() {
       {/* as telas são vizinhas, sem hierarquia: esmaecem, sem deslizar para os lados */}
       <ViewTransition key={tela} enter="entra" exit="sai" default="none">
       {tela === 'hoje' && <Hoje agenda={agenda} semSenha={semSenha} nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
-      {tela === 'mente' && <Mente cores={usuario?.user_metadata.stash_cores} itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} ligados={i => relacionados(i, ativos)} />}
+      {tela === 'mente' && <Mente ocultar={agenda.ocultar} daAgenda={paraMente(agenda.itens ?? [], Date.now(), t => entender(t, db.aprendido).area)} cores={usuario?.user_metadata.stash_cores} itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} ligados={i => relacionados(i, ativos)} />}
       {tela === 'sei' && <Sei assuntos={assuntos} responder={responder} esquecer={excluir} arquivar={arquivar} verNaMente={verNaMente} />}
       {tela === 'cofre' && <Cofre semSenha={semSenha} minhasPastas={usuario?.user_metadata.stash_pastas} porConta={porConta} desligar={desligar} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} porConta={porConta} ligar={ligar} desligar={desligar} semSenha={semSenha} />}

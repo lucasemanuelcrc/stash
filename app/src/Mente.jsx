@@ -21,23 +21,26 @@ function montar(antes, itens, cores) {
     const centro = criar('a:' + area, { titulo: area, cor, r: 20 + Math.min(20, seus.length * 3) })
     elos.push({ a: eu, b: centro, l: 210 })
     for (const i of seus) {
-      const m = criar('i:' + i.id, { titulo: i.texto, id: i.id, cor, r: 9 + i.forca * 4, velha: Date.now() - (i.alimentado ?? i.criado) > VELHA })
+      const m = criar('i:' + i.id, { titulo: i.texto, id: i.id, google: i.google, cor, r: 9 + i.forca * 4, velha: Date.now() - (i.alimentado ?? i.criado) > VELHA })
       elos.push({ a: centro, b: m, l: 110 })
     }
   })
   return { nos, elos }
 }
 
-export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, cores }) {
+export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, cores, daAgenda, ocultar }) {
   const tela = useRef(null)
   const grafo = useRef({ nos: [], elos: [] })
   const focoRef = useRef(foco)
   focoRef.current = foco
-  const item = itens.find(i => i.id === foco)
+  // os do Google entram depois, para não mudar as cores das áreas que já existem
+  const todos = [...itens, ...daAgenda]
+  const item = todos.find(i => i.id === foco)
+  const versaoAgenda = daAgenda.map(i => i.id + i.area + i.texto).join()
 
   useEffect(() => {
-    grafo.current = montar(grafo.current, itens, cores)
-  }, [itens, cores])
+    grafo.current = montar(grafo.current, todos, cores)
+  }, [itens, cores, versaoAgenda])
 
   useEffect(() => {
     const cv = tela.current
@@ -199,6 +202,12 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
           g[i ? 'lineTo' : 'moveTo'](p.x + Math.cos(a) * k, p.y + Math.sin(a) * k)
         }
         g.fill()
+        if (n.google) { // vazado: veio da agenda, não é um pensamento guardado
+          g.fillStyle = '#0b0c0e'
+          g.beginPath()
+          g.arc(p.x, p.y, r * 0.55, 0, 7)
+          g.fill()
+        }
         g.textAlign = 'center'
         g.fillStyle = n.eu ? '#0b0c0e' : '#f4f5f7'
         g.font = n.eu ? 'italic 300 20px Fraunces, Georgia, serif' : n.id ? '500 13px Figtree, sans-serif' : '300 22px Fraunces, Georgia, serif'
@@ -225,21 +234,33 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
     return () => removeEventListener('keydown', tecla)
   }, [setFoco])
 
-  const areas = new Set(itens.map(i => i.area)).size
-  const endereco = item && link(item.original)
+  const areas = new Set(todos.map(i => i.area)).size
+  const endereco = item && !item.google && link(item.original)
 
   return (
     <main className="mente">
       <canvas ref={tela} role="img" aria-label="Mapa dos seus pensamentos" />
       <header>
         <h1>Sua mente</h1>
-        <span className="apagado">{itens.length ? `${areas} área(s) · ${itens.length} pensamento(s)` : 'Vazia por enquanto. Guarde algo pela barra de baixo.'}</span>
+        <span className="apagado">{todos.length ? `${areas} área(s) · ${itens.length} pensamento(s)${daAgenda.length ? ` · ${daAgenda.length} da agenda` : ''}` : 'Vazia por enquanto. Guarde algo pela barra de baixo.'}</span>
       </header>
       {/* caminho por teclado e leitor de tela: o canvas não é navegável */}
       <nav className="so-teclado" aria-label="Pensamentos">
-        {itens.map(i => <button key={i.id} onClick={() => setFoco(i.id)}>{i.area}: {i.texto}</button>)}
+        {todos.map(i => <button key={i.id} onClick={() => setFoco(i.id)}>{i.area}: {i.texto}</button>)}
       </nav>
-      {item && (
+      {item?.google && (
+        <aside className="cartao-lateral painel" aria-live="polite">
+          <small>{item.area} · Google Agenda</small>
+          <h2>{item.texto}</h2>
+          <p className="apagado">{porExtenso(item.prazo)}{item.hora && ` · ${new Date(item.prazo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}</p>
+          <p><a href={item.link} target="_blank" rel="noreferrer">Abrir no Google</a></p>
+          <div className="linha">
+            <button className="item sel" onClick={() => { ocultar(item); setFoco(null) }}>Ocultar</button>
+            <button className="item sel" onClick={() => setFoco(null)}>Fechar</button>
+          </div>
+        </aside>
+      )}
+      {item && !item.google && (
         <aside className="cartao-lateral painel" aria-live="polite">
           <small>{item.area}</small>
           <h2>{item.texto}</h2>

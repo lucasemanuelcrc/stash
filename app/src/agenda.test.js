@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { agendasMinhas, deEventos, deTarefas } from './agenda.js'
+import { agendasMinhas, deEventos, deTarefas, paraMente, chaveDe, visiveis } from './agenda.js'
 
 test('agenda: fica o que é meu; feriado, aniversário e cancelado saem', () => {
   const agendas = [{ id: 'eu@x.com', accessRole: 'owner' }, { id: 'pt.brazilian#holiday@group.v.calendar.google.com', accessRole: 'reader' }, { id: 'addressbook#contacts@group.v.calendar.google.com', accessRole: 'owner' }, { id: 'time', accessRole: 'reader' }]
@@ -15,4 +15,17 @@ test('agenda: fica o que é meu; feriado, aniversário e cancelado saem', () => 
   assert.equal(new Date(eventos[1].prazo).getDate(), 29)
   const tarefas = deTarefas([{ id: 'a', title: 'Pagar', due: '2026-12-30T00:00:00.000Z' }, { id: 'b', title: 'sem data' }, { id: 'c', status: 'completed', due: '2026-12-30T00:00:00.000Z' }])
   assert.deepEqual(tarefas.map(t => [t.id, new Date(t.prazo).getDate()]), [['a', 30]])
+})
+
+test('mente: só os próximos 30 dias, repetição uma vez, sem área vai para Agenda', () => {
+  const agora = new Date('2026-12-25T12:00').getTime()
+  const em = n => agora + n * 864e5
+  const lista = [{ id: 'v', titulo: 'ontem', prazo: em(-1) }, { id: 'a', titulo: 'moto', serie: 's', prazo: em(1) }, { id: 'b', titulo: 'moto', serie: 's', prazo: em(8) }, { id: 'c', titulo: 'x', prazo: em(5) }, { id: 'l', titulo: 'longe', prazo: em(40) }]
+  assert.deepEqual(paraMente(lista, agora, t => (t === 'moto' ? 'Moto' : null)).map(i => [i.id, i.area]), [['g:a', 'Moto'], ['g:c', 'Agenda']])
+})
+
+test('ocultar: some o evento, e a repetição inteira', () => {
+  const lista = [{ id: 'a', serie: 's' }, { id: 'b', serie: 's' }, { id: 'c' }, { id: 'd' }]
+  assert.deepEqual(visiveis(lista, ['s', 'c']).map(i => i.id), ['d'])
+  assert.equal(chaveDe({ id: 'g:a', chave: 's' }), 's')
 })

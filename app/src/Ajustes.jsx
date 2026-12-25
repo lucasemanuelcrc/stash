@@ -84,6 +84,7 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
               <button className="leve" disabled={!agenda.temChave} onClick={agenda.ligada ? agenda.desconectar : agenda.conectar}>{!agenda.temChave ? 'Falta a chave' : agenda.ligada ? 'Desconectar' : 'Conectar'}</button>
             </div>
           )}
+          {usuario && agenda.escondidos > 0 && <div className="lin"><span>Ocultos da agenda · {agenda.escondidos}</span><button className="leve" onClick={agenda.mostrarTudo}>Mostrar todos</button></div>}
           {agenda.aviso && <p role="status">{agenda.aviso}</p>}
           {usuario && <div className="lin"><span>Cores das áreas</span><button className="leve" onClick={() => { setAviso(''); setJanela('cores') }}>Escolher</button></div>}
           {usuario && (
