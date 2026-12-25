@@ -140,3 +140,19 @@ select, input[type=date] { min-height:44px; border:1px solid var(--borda); borde
 /* barras de rolagem invisíveis; rolar com o mouse, toque e teclado continua funcionando */
 * { scrollbar-width:none }
 *::-webkit-scrollbar { display:none }
+
+/* caixas de seleção com a cara do site; onde o navegador não tem base-select, fica a lista nativa */
+@supports (appearance:base-select) {
+  select, ::picker(select) { appearance:base-select }
+  select { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; background:var(--vidro); transition:border-color .25s, box-shadow .25s }
+  select:hover, select:open { border-color:var(--lavanda); box-shadow:0 0 22px #c9d4ff33 }
+  select::picker-icon { content:''; width:8px; height:8px; border:solid var(--lavanda); border-width:0 2px 2px 0; rotate:45deg; translate:0 -2px; transition:rotate .25s, translate .25s }
+  select:open::picker-icon { rotate:225deg; translate:0 2px }
+  ::picker(select) { margin-block:8px; padding:8px; background:var(--painel); color:var(--texto); border:1px solid var(--borda); border-radius:24px; box-shadow:0 24px 60px #000a, 0 0 40px #c9d4ff24; max-height:280px; min-width:anchor-size(width); opacity:0; translate:0 -6px; transition:opacity .2s, translate .2s, display .2s allow-discrete, overlay .2s allow-discrete }
+  select:open::picker(select) { opacity:1; translate:0 }
+  @starting-style { select:open::picker(select) { opacity:0; translate:0 -6px } }
+  option { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; padding:0 14px; border-radius:16px; cursor:pointer; outline:0 }
+  option:hover, option:focus-visible { background:#ffffff12 }
+  option:checked { background:var(--lavanda); color:var(--fundo); font-weight:600 }
+  option::checkmark { content:'●'; order:1; font-size:8px }
+}
