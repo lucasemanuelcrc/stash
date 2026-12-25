@@ -165,3 +165,16 @@ select, input[type=date] { min-height:44px; border:1px solid var(--borda); borde
 .volta { position:fixed; z-index:3; top:16px; left:50%; translate:-50%; display:flex; align-items:center; gap:16px; padding:8px 10px 8px 22px; white-space:nowrap }
 .novo [role=alert] { grid-column:1 / -1; margin:0; font-size:13px }
 option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
+
+/* troca de tela: a atual sai para cima e a nova sobe; barra, marca e aviso ficam parados por cima */
+::view-transition-old(.sai) { animation:.16s ease-in both sair-tela }
+::view-transition-new(.entra) { animation:.36s cubic-bezier(.2,1.2,.4,1) .08s both surgir }
+@keyframes sair-tela { to { opacity:0; transform:translateY(-10px) } }
+.base { view-transition-name:base }
+.marca { view-transition-name:marca }
+.sair { view-transition-name:sair }
+.volta { view-transition-name:volta }
+::view-transition-group(base), ::view-transition-group(marca), ::view-transition-group(sair), ::view-transition-group(volta) { animation:none; z-index:10 }
+/* onde há a transição, ela substitui o surgir das telas; o cofre mantém o dele ao destrancar */
+@supports (view-transition-class:a) { main:not(.cofre) { animation:none } }
+@media (prefers-reduced-motion:reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none !important } }

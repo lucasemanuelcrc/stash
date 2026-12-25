@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { startTransition, useEffect, useMemo, useState, ViewTransition } from 'react'
 import { useMemoria } from './memoria.js'
 import { aprender, limpar, prazo } from './entender.js'
 import Hoje from './Hoje.jsx'
@@ -16,6 +16,8 @@ export default function App() {
   const [tela, setTela] = useState('hoje')
   const [barra, setBarra] = useState(false)
   const [foco, setFoco] = useState(null)
+  // só mudança dentro de startTransition anima
+  const ir = id => startTransition(() => setTela(id))
 
   // Arquivar e Feito agem na hora, com 10 s para desfazer
   const [volta, setVolta] = useState(null)
@@ -66,7 +68,7 @@ export default function App() {
 
   const verNaMente = id => {
     setFoco(id)
-    setTela('mente')
+    ir('mente')
     setBarra(false)
   }
 
@@ -77,10 +79,13 @@ export default function App() {
       <span className="marca serif">Stash</span>
       {erro && <p className="alerta" role="alert">{erro}</p>}
 
-      {tela === 'hoje' && <Hoje financas={financas.dados} oculto={oculto} db={db} ativos={ativos} concluirData={concluirData} setDb={setDb} ir={setTela} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
+      {/* as telas são vizinhas, sem hierarquia: esmaecem, sem deslizar para os lados */}
+      <ViewTransition key={tela} enter="entra" exit="sai" default="none">
+      {tela === 'hoje' && <Hoje financas={financas.dados} oculto={oculto} db={db} ativos={ativos} concluirData={concluirData} setDb={setDb} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} />}
       {tela === 'cofre' && <Cofre itens={ativos} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} />}
+      </ViewTransition>
 
       <div role="status">
         {volta && (
@@ -98,7 +103,7 @@ export default function App() {
         </button>
         <nav className="dock painel" aria-label="Telas">
           {TELAS.map(([id, icone, nome]) => (
-            <button key={id} className={'ponto' + (tela === id ? ' claro' : '')} aria-label={nome} aria-current={tela === id ? 'page' : undefined} title={nome} onClick={() => { setFoco(null); setTela(id) }}>
+            <button key={id} className={'ponto' + (tela === id ? ' claro' : '')} aria-label={nome} aria-current={tela === id ? 'page' : undefined} title={nome} onClick={() => { setFoco(null); ir(id) }}>
               <Icone nome={icone} />
             </button>
           ))}
