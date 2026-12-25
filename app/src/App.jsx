@@ -27,7 +27,7 @@ export default function App() {
   }, [])
 
   const ativos = db.itens.filter(i => !i.arquivado)
-  const mudar = (id, campos) => setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === id ? { ...i, ...campos } : i)) }))
+  const mudar = (id, campos) => setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === id ? { ...i, ...campos, mudou: Date.now() } : i)) }))
 
   function guardar(texto, area, palpite, ensinar) {
     const item = { id: crypto.randomUUID(), texto: limpar(texto), original: texto, area, criado: Date.now(), prazo: prazo(texto), forca: 0 }
@@ -50,7 +50,7 @@ export default function App() {
       <div className="luz um" />
       <div className="luz dois" />
       <span className="marca serif">Stash</span>
-      {erro && <p className="alerta" role="alert">Não consegui salvar neste navegador. O que você guardar pode se perder.</p>}
+      {erro && <p className="alerta" role="alert">{erro}</p>}
 
       {tela === 'hoje' && <Hoje db={db} ativos={ativos} mudar={mudar} setDb={setDb} ir={setTela} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} />}

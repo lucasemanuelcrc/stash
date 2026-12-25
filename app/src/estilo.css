@@ -99,3 +99,10 @@ button:not(:disabled, .portal):active { translate:0; scale:.96 }
 .portal i { transition:inset .5s cubic-bezier(.2,1.6,.4,1), border-color .5s }
 .portal:is(:hover, :focus-visible) i { inset:3%; border-color:var(--lavanda) }
 .portal:is(:hover, :focus-visible) i + i { inset:11%; border-color:var(--rosa) }
+
+.entrar { display:flex; flex-direction:column; gap:16px; width:380px; padding:30px; text-align:left }
+.entrar label { display:flex; flex-direction:column; gap:6px; font-weight:500 }
+.entrar p { margin:0; color:var(--rosa) }
+.sair { position:fixed; z-index:2; right:36px; top:76px }
+body:has(.entrar) { min-width:0 }
+.entrar { max-width:calc(100vw - 32px) }
