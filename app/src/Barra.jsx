@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PALPITES, entender, prazo, semAcento } from './entender.js'
+import { PALPITES, entender, porExtenso, quando, semAcento } from './entender.js'
 import Icone from './Icone.jsx'
 
 const Fala = window.SpeechRecognition || window.webkitSpeechRecognition
@@ -11,6 +11,7 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
   const [outra, setOutra] = useState('')
   const [feito, setFeito] = useState(null)
   const [aviso, setAviso] = useState('')
+  const [semData, setSemData] = useState(false)
   const caixa = useRef(null)
   const voz = useRef(null)
 
@@ -26,11 +27,12 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
     : ativos.slice(-3).reverse()
 
   function concluir(area, palpite, ensinar) {
-    const id = guardar(t, area, palpite, ensinar)
+    const id = guardar(t, area, palpite, ensinar, semData)
     setFeito({ id, area, nova: !ativos.some(i => i.area === area) })
     setTexto('')
     setDuvida(null)
     setOutra('')
+    setSemData(false)
   }
 
   function enviar(e) {
@@ -56,17 +58,24 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
   const opcoes = duvida
     ? [...new Set([...ativos.map(i => i.area), ...Object.keys(PALPITES)])].filter(a => a !== duvida.area).slice(0, 4)
     : []
-  const data = t ? prazo(t) : null
+  const data = t ? quando(t) : null
 
   return (
     <dialog ref={caixa} className="comando painel" aria-label="Guardar ou buscar" onClose={fechar} onClick={e => e.target === caixa.current && fechar()}>
       <form className="entrada" onSubmit={enviar}>
-        <input autoFocus maxLength={3000} className="serif" aria-label="No que está pensando?" placeholder="No que está pensando?" value={texto} onChange={e => { setTexto(e.target.value); setDuvida(null); setFeito(null) }} />
+        <input autoFocus maxLength={3000} className="serif" aria-label="No que está pensando?" placeholder="No que está pensando?" value={texto} onChange={e => { setTexto(e.target.value); setDuvida(null); setFeito(null); setSemData(false) }} />
         <button type="button" className="ponto" aria-label="Falar em vez de digitar" onClick={ouvir}><Icone nome="mic" /></button>
       </form>
 
       <div className="corpo" aria-live="polite">
         {aviso && <p className="apagado">{aviso}</p>}
+
+        {data && !feito && (
+          <p className="data-lida">
+            <span>{semData ? 'Sem data' : porExtenso(data.inicio, data.fim)}</span>
+            <button type="button" className="leve" onClick={() => setSemData(!semData)}>{semData ? 'Usar a data' : 'Tirar data'}</button>
+          </p>
+        )}
 
         {duvida ? (
           <div className="duvida">
@@ -90,7 +99,7 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
             {t && (
               <button className="opcao sel" onClick={enviar}>
                 <Icone nome="mais" />
-                <span>Guardar{r.certeza && <> em <b>{r.area}</b></>}{data && `, para ${new Date(data).toLocaleDateString('pt-BR', { weekday: 'long' })}`}</span>
+                <span>Guardar{r.certeza && <> em <b>{r.area}</b></>}</span>
                 <kbd>Enter</kbd>
               </button>
             )}
@@ -102,7 +111,7 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
                 <kbd>{i.area}</kbd>
               </button>
             ))}
-            {!t && !achados.length && <p className="apagado rotulo">Use # para escolher a área e escreva o dia para marcar a data.</p>}
+            {!t && !achados.length && <p className="apagado rotulo">Use # para escolher a área e escreva “sexta”, “dia 10” ou “15/01” para marcar a data.</p>}
           </>
         )}
       </div>

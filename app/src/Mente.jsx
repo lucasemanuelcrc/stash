@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { link } from './entender.js'
+import { link, porExtenso } from './entender.js'
 
 const CORES = ['#c9d4ff', '#ffc7ec', '#e4d4ff', '#f4f5f7']
 const VELHA = 14 * 864e5
@@ -240,7 +240,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
         <aside className="cartao-lateral painel" aria-live="polite">
           <small>{item.area}</small>
           <h2>{item.texto}</h2>
-          {item.prazo && <p className="apagado">{new Date(item.prazo).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
+          {item.prazo && <p className="apagado">{porExtenso(item.prazo, item.fim)}</p>}
           {endereco && <p><a href={endereco} target="_blank" rel="noreferrer">Abrir o link</a></p>}
           <div className="linha">
             <button className="item claro" disabled={item.forca >= 3} onClick={() => mudar(item.id, { forca: item.forca + 1, alimentado: Date.now() })}>Alimentar</button>

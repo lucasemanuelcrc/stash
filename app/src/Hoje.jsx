@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { aPagar, hoje } from './contas.js'
+import { porExtenso } from './entender.js'
 import { dinheiro, diaMes } from './Financas.jsx'
 
 const SEMANA = 7 * 864e5
@@ -42,11 +43,11 @@ export default function Hoje({ nome, financas, oculto, db, ativos, concluirData,
 
         <div className="cartoes">
           {proximo ? (
-            <Cartao rotulo={proximo.prazo < new Date().setHours(0, 0, 0, 0) ? 'ATRASADO' : 'PRÓXIMA DATA'} titulo={proximo.texto} detalhe={dia(proximo.prazo, { weekday: 'long', day: 'numeric', month: 'short' })}>
+            <Cartao rotulo={(proximo.fim ?? proximo.prazo) < new Date().setHours(0, 0, 0, 0) ? 'ATRASADO' : 'PRÓXIMA DATA'} titulo={proximo.texto} detalhe={porExtenso(proximo.prazo, proximo.fim)}>
               <button className="leve" onClick={() => concluirData(proximo)}>Feito</button>
             </Cartao>
           ) : (
-            <Cartao rotulo="DATAS" titulo="Nada marcado" detalhe="Escreva “sexta” ou “amanhã” ao guardar." />
+            <Cartao rotulo="DATAS" titulo="Nada marcado" detalhe="Escreva “sexta” ou “dia 10” ao guardar." />
           )}
 
           {temMoto ? (

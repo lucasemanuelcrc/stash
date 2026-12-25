@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useMemo, useState, ViewTransition } from 'react'
 import { useMemoria } from './memoria.js'
-import { PALPITES, aprender, compartilhado, limpar, prazo } from './entender.js'
+import { PALPITES, aprender, compartilhado, limpar, quando } from './entender.js'
 import Hoje from './Hoje.jsx'
 import Mente from './Mente.jsx'
 import Cofre from './Cofre.jsx'
@@ -73,7 +73,7 @@ export default function App() {
     setVolta({ aviso, id, antes })
   }
   const arquivar = item => comVolta('Arquivado.', item.id, { arquivado: true }, { arquivado: false })
-  const concluirData = item => comVolta('Data marcada como feita.', item.id, { prazo: null }, { prazo: item.prazo })
+  const concluirData = item => comVolta('Data marcada como feita.', item.id, { prazo: null, fim: null }, { prazo: item.prazo, fim: item.fim })
 
   const restaurar = item => mudar(item.id, { arquivado: false })
   const excluir = item => {
@@ -81,8 +81,9 @@ export default function App() {
     setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === item.id ? excluido(i) : i)) }))
   }
 
-  function guardar(texto, area, palpite, ensinar) {
-    const item = { id: crypto.randomUUID(), texto: limpar(texto), original: texto, area, criado: Date.now(), prazo: prazo(texto), forca: 0 }
+  function guardar(texto, area, palpite, ensinar, semData) {
+    const q = semData ? null : quando(texto)
+    const item = { id: crypto.randomUUID(), texto: limpar(texto), original: texto, area, criado: Date.now(), prazo: q?.inicio ?? null, fim: q?.fim ?? null, forca: 0 }
     setDb(d => ({
       ...d,
       itens: [...d.itens, item],

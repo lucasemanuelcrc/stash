@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { entender, aprender, prazo, limpar, link, compartilhado } from './entender.js'
+import { entender, aprender, prazo, limpar, link, compartilhado, quando } from './entender.js'
 
 const frase = 'prova de banco de dados sexta'
 
@@ -37,4 +37,39 @@ test('compartilhado junta os campos sem repetir o link', () => {
   assert.equal(compartilhado('?' + new URLSearchParams({ titulo: 'Óleo da moto', texto: 'veja ' + link, url: link })), 'Óleo da moto veja ' + link)
   assert.equal(compartilhado('?' + new URLSearchParams({ texto: link, url: link })), link)
   assert.equal(compartilhado(''), '')
+})
+
+test('datas escritas e faladas, contadas a partir de sexta, 25/12/2026', () => {
+  const hoje = new Date(2026, 11, 25, 9)
+  const iso = t => t && new Date(t).toLocaleDateString('en-CA')
+  const le = texto => { const q = quando(texto, hoje); return q && (q.fim ? [iso(q.inicio), iso(q.fim)] : iso(q.inicio)) }
+  const casos = {
+    'trocar o óleo da moto dia 10': '2027-01-10',
+    'pagar dia 25': '2026-12-25',
+    'conferir dia 31': '2026-12-31',
+    'marcar dentista 15/01': '2027-01-15',
+    'renovar a CNH em 10 de março': '2027-03-10',
+    'entrega 20/02/2028': '2028-02-20',
+    'revisar a relação daqui a 3 dias': '2026-12-28',
+    'voltar daqui 2 semanas': '2027-01-08',
+    'ver em 1 mês': '2027-01-25',
+    'depois de amanhã tem prova': '2026-12-27',
+    'trocar o óleo no final do ano': '2026-12-31',
+    'fechar as contas no fim do mês': '2026-12-31',
+    'arrumar a torneira semana que vem': '2026-12-28',
+    'segunda-feira trocar a arruela': '2026-12-28',
+    'viagem dia 15 de janeiro até o dia 18': ['2027-01-15', '2027-01-18'],
+    'viagem do dia 30 ao dia 2': ['2026-12-30', '2027-01-02'],
+    'férias 15/01 a 18/01': ['2027-01-15', '2027-01-18'],
+    'congresso dias 15 a 18 de janeiro': ['2027-01-15', '2027-01-18'],
+    'recesso de 20/12 até 05/01': ['2026-12-20', '2027-01-05'],
+    'parcela 10/12 do celular': null,
+    'comprar 1/2 kg de café': null,
+    'estudar de 3 a 4 horas': null,
+    'loja aberta 24/7': null,
+    'prazo 31/02': null,
+    'ver https://a.com/15/01 depois': null,
+    'comprar detergente': null,
+  }
+  for (const [texto, certo] of Object.entries(casos)) assert.deepEqual(le(texto), certo, texto)
 })

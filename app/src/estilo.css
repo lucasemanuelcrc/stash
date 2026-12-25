@@ -65,6 +65,7 @@ main { animation:surgir .5s cubic-bezier(.2,1.2,.4,1) }
 .rotulo { font-size:14px }
 .duvida { display:flex; flex-direction:column; align-items:flex-start; gap:16px; padding:12px 14px }
 .duvida h2 { font-size:28px }
+.data-lida { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:0; padding:8px 14px; color:var(--lavanda) }
 
 .mente { position:fixed; inset:0 }
 .mente canvas { display:block; width:100%; height:100%; touch-action:none }
