@@ -124,6 +124,7 @@ function Aberto({ areas, trancar }) {
   const lista = (docs ?? []).filter(d => filtro === 'Tudo' || d.tipo === filtro)
   return (
     <main className="cofre">
+      <section className="acervo">
       <header>
         <h1>Cofre</h1>
         <span className="apagado">Comprovantes e documentos, só seus.</span>
@@ -132,7 +133,7 @@ function Aberto({ areas, trancar }) {
         {FILTROS.map(x => <button key={x} className={'item ' + (x === filtro ? 'claro' : 'sel')} aria-pressed={x === filtro} onClick={() => setFiltro(x)}>{x}</button>)}
         <button className="item sel" onClick={trancar}>Trancar</button>
       </div>
-      <div>
+      <div className="lista">
         {erro && <p role="alert">{erro}</p>}
         {docs && !lista.length && <p className="apagado">Nada guardado aqui ainda.</p>}
         {[...new Set(lista.map(d => nomeMes(d.data)))].map(mes => (
@@ -152,8 +153,13 @@ function Aberto({ areas, trancar }) {
           </section>
         ))}
       </div>
+      <div className="soma painel">
+        <span className="apagado">Total na lista · {lista.length} documento(s)</span>
+        <strong className="serif">{reais(lista.reduce((s, d) => s + (d.valor_cents ?? 0), 0))}</strong>
+      </div>
+      </section>
       <aside>
-        <form className="total painel novo" onSubmit={guardar}>
+        <form className="painel novo" onSubmit={guardar}>
           <h2>Guardar documento</h2>
           <label>Nome<input name="titulo" required maxLength={120} placeholder="Pix da oficina" /></label>
           <label>Arquivo<input name="arquivo" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" /></label>
@@ -163,11 +169,6 @@ function Aberto({ areas, trancar }) {
           <label>Data<input name="data" type="date" required defaultValue={hoje()} /></label>
           <button className="item claro" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar no cofre'}</button>
         </form>
-        <div className="total painel">
-          <span className="apagado">Total na lista</span>
-          <strong className="serif">{reais(lista.reduce((s, d) => s + (d.valor_cents ?? 0), 0))}</strong>
-          <span className="apagado">{lista.length} documento(s)</span>
-        </div>
       </aside>
     </main>
   )
