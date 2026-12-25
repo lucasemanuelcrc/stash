@@ -103,6 +103,7 @@ function Aberto({ areas, trancar }) {
   }
 
   async function ver(doc) {
+    setErro('')
     const aba = window.open('', '_blank') // abre já no clique, para o navegador não bloquear
     try {
       const { signedUrl } = ok(await supabase.storage.from(PASTA).createSignedUrl(doc.caminho, 60))
@@ -116,6 +117,7 @@ function Aberto({ areas, trancar }) {
 
   async function apagar(doc) {
     if (!confirm(`Apagar "${doc.titulo}" e o arquivo? Não dá para desfazer.`)) return
+    setErro('')
     try {
       ok(await supabase.storage.from(PASTA).remove([doc.caminho]))
       ok(await supabase.from('stash_docs').delete().eq('id', doc.id))
