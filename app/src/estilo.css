@@ -35,16 +35,16 @@ kbd { font:600 12px Figtree; border:1px solid var(--borda); border-radius:8px; p
 
 main { animation:surgir .5s cubic-bezier(.2,1.2,.4,1) }
 @keyframes surgir { from { opacity:0; transform:translateY(16px) } }
-.hoje { display:grid; grid-template-columns:minmax(0, 560px) minmax(0, 1fr); gap:56px; padding:80px 56px 150px 100px; max-width:1500px }
-.cartoes { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:48px }
-.cartao { min-height:170px; border-radius:30px; padding:22px 24px; background:var(--vidro); border:1px solid #ffffff1f; display:flex; flex-direction:column; align-items:flex-start; gap:10px }
+.hoje { display:grid; grid-template-columns:minmax(0, 720px) minmax(0, 1fr); align-items:center; align-content:center; gap:56px; min-height:100vh; padding:80px 9vw 140px 100px }
+.cartoes { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:clamp(24px, 5vh, 52px) }
+.cartao { min-height:clamp(160px, 21vh, 210px); border-radius:30px; padding:22px 24px; background:var(--vidro); border:1px solid #ffffff1f; display:flex; flex-direction:column; align-items:flex-start; gap:10px }
 .cartao small, .cartao-lateral small { font-weight:600; color:var(--lavanda) }
 .cartao h2 { font-size:23px; line-height:1.2; overflow-wrap:anywhere }
 .cartao p { margin:0; font-size:14px; color:var(--apagado) }
 .cartao form, .cartao > button { margin-top:auto }
 .cartao input { width:110px; min-height:36px }
 
-.portal { position:relative; align-self:center; justify-self:center; width:min(400px, 100%); aspect-ratio:1; border-radius:50%; font:italic 300 34px/1.15 Fraunces, Georgia, serif; background:radial-gradient(circle, var(--fundo) 40%, #c9d4ff44 66%, var(--rosa) 100%); box-shadow:0 0 110px #c9d4ff55; animation:respira 6s ease-in-out infinite; transition:box-shadow .4s }
+.portal { position:relative; align-self:center; justify-self:end; width:min(520px, 100%, 62vh); aspect-ratio:1; border-radius:50%; font:italic 300 34px/1.15 Fraunces, Georgia, serif; background:radial-gradient(circle, var(--fundo) 40%, #c9d4ff44 66%, var(--rosa) 100%); box-shadow:0 0 110px #c9d4ff55; animation:respira 6s ease-in-out infinite; transition:box-shadow .4s }
 .portal:hover { box-shadow:0 0 170px #c9d4ff88 }
 .portal i { position:absolute; inset:8%; border:1px solid #c9d4ff66; border-radius:43% 57% 61% 39%; animation:gira 14s linear infinite }
 .portal i + i { inset:16%; border-color:#ffc7ec66; animation:gira 9s linear infinite reverse }
@@ -84,5 +84,7 @@ main { animation:surgir .5s cubic-bezier(.2,1.2,.4,1) }
 .total { align-self:start; margin-top:12px; padding:30px; display:flex; flex-direction:column }
 .total strong { font-size:48px; font-weight:300; color:var(--lavanda) }
 
-@media (max-width:1150px) { .hoje { grid-template-columns:1fr; padding-left:56px } .cofre { grid-template-columns:1fr } }
+@media (max-width:1150px) { .hoje { grid-template-columns:1fr; padding:80px 56px 150px } .portal { justify-self:center; width:360px } .cofre { grid-template-columns:1fr } }
+/* notebooks baixos: compacta para a barra flutuante não cobrir os cartões */
+@media (max-height:760px) { .hoje { padding-top:36px; padding-bottom:110px; align-content:start } .hoje h1 { font-size:44px } .cartoes { gap:16px; margin-top:20px } .cartao { min-height:132px; padding:16px 20px; gap:6px } .cartao h2 { font-size:20px } .base { bottom:18px } .chamar { height:56px } }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important } }
