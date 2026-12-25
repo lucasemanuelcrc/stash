@@ -138,7 +138,7 @@ export default function App() {
         </button>
         <nav className="dock painel" aria-label="Telas">
           {TELAS.map(([id, icone, nome]) => (
-            <button key={id} className={'ponto' + (tela === id ? ' claro' : '')} aria-label={nome} aria-current={tela === id ? 'page' : undefined} title={nome} onClick={() => { setFoco(null); ir(id) }}>
+            <button key={id} className={'ponto' + (tela === id ? ' claro' : '')} aria-label={nome} aria-current={tela === id ? 'page' : undefined} data-dica={nome} onClick={() => { setFoco(null); ir(id) }}>
               <Icone nome={icone} />
             </button>
           ))}

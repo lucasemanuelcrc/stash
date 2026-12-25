@@ -64,7 +64,7 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
     <dialog ref={caixa} className="comando painel" aria-label="Guardar ou buscar" onClose={fechar} onClick={e => e.target === caixa.current && fechar()}>
       <form className="entrada" onSubmit={enviar}>
         <input autoFocus maxLength={3000} className="serif" aria-label="No que está pensando?" placeholder="No que está pensando?" value={texto} onChange={e => { setTexto(e.target.value); setDuvida(null); setFeito(null); setSemData(false) }} />
-        <button type="button" className="ponto" aria-label="Falar em vez de digitar" onClick={ouvir}><Icone nome="mic" /></button>
+        <button type="button" className="ponto" data-dica="Falar" data-lado="esquerda" aria-label="Falar em vez de digitar" onClick={ouvir}><Icone nome="mic" /></button>
       </form>
 
       <div className="corpo" aria-live="polite">
