@@ -8,6 +8,7 @@ import Financas from './Financas.jsx'
 import Ajustes from './Ajustes.jsx'
 import { supabase } from './supabase.js'
 import { excluido } from './juntar.js'
+import { confirmar } from './confirmar.js'
 import { useFinancas } from './useFinancas.js'
 import Barra from './Barra.jsx'
 import Sei from './Sei.jsx'
@@ -82,11 +83,21 @@ export default function App() {
   const arquivar = item => comVolta('Arquivado.', item.id, { arquivado: true }, { arquivado: false })
   const concluirData = item => comVolta('Data marcada como feita.', item.id, { prazo: null, fim: null }, { prazo: item.prazo, fim: item.fim })
 
-  function responder(assunto, campo, dados) {
+  async function responder(assunto, campo, dados) {
     const antes = fichas.filter(f => f.assunto === assunto.id && f.campo === campo.id).at(-1)
     const dito = dados.valor ?? (dados.nao ? 'não tenho' : 'depois')
     // nasce arquivada e com texto legível: uma versão antiga do app não a mostra na Mente
     const ficha = { tipo: 'ficha', assunto: assunto.id, campo: campo.id, valor: null, nao: false, adiado: null, arquivado: true, area: assunto.nome, texto: `${campo.rotulo}: ${dito}`, ...dados }
+    // cada km informado fica com a data, para prever a troca de óleo
+    if (campo.id === 'km' && dados.valor && !dados.adiado) {
+      let leituras = antes?.historico ?? (antes?.valor && !antes.adiado ? [{ valor: antes.valor, em: antes.mudou }] : [])
+      const anterior = leituras.at(-1)?.valor
+      if (dados.valor < anterior) {
+        if (!(await confirmar('Km menor que o anterior', `Antes eram ${anterior.toLocaleString('pt-BR')} km. Guardar mesmo assim recomeça o cálculo do seu ritmo.`, 'Guardar', '<path d="M12 8v5M12 16h.01M12 3 2.5 20h19z"/>'))) return
+        leituras = []
+      }
+      ficha.historico = [...leituras, { valor: dados.valor, em: Date.now() }].slice(-30)
+    }
     if (antes) return mudar(antes.id, ficha)
     const agora = Date.now()
     setDb(d => ({ ...d, itens: [...d.itens, { id: crypto.randomUUID(), criado: agora, mudou: agora, ...ficha }] }))

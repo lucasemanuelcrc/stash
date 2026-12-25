@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { analisar, lerDias, lerResposta, perguntaDoDia, relacionados } from './assuntos.js'
+import { analisar, lerDias, lerResposta, perguntaDoDia, previsao, relacionados } from './assuntos.js'
 
 const agora = new Date(2026, 11, 25, 9).getTime() // sexta
 const ontem = agora - 864e5
@@ -49,4 +49,15 @@ test('compras monta a lista e relacionados acha o que tem a ver', () => {
 test('"segunda feira" não é ir à feira', () => {
   assert.equal(ver('compras', [item('1', 'segunda feira revisão da moto')], []).ativo, false)
   assert.equal(ver('compras', [item('1', 'tomate na feira')], []).ativo, true)
+})
+
+test('previsão do óleo: pelo ritmo das leituras, e calada sem base', () => {
+  const dia = n => agora - n * 864e5
+  const leituras = [{ valor: 16600, em: dia(60) }, { valor: 17200, em: agora }]
+  assert.equal(previsao(leituras, 18000), agora + 80 * 864e5)
+  assert.equal(previsao(leituras.slice(1), 18000), null)
+  assert.equal(previsao([{ valor: 17000, em: dia(3) }, { valor: 17200, em: agora }], 18000), null)
+  assert.equal(previsao([], 18000), null)
+  const linhas = ver('moto', [], [ficha('moto', 'km', 17200, { historico: leituras }), ficha('moto', 'oleoKm', 17000), ficha('moto', 'oleoCada', 1000)]).linhas
+  assert.match(linhas[1].texto, /por volta de 15 de março/)
 })

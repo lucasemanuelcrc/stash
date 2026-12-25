@@ -34,6 +34,15 @@ export function lerResposta(tipo, texto) {
   return t.slice(0, 300)
 }
 
+// quando o carro ou a moto deve chegar ao km da troca, pelo ritmo das leituras dos últimos 6 meses
+export function previsao(leituras, alvo) {
+  const ultima = leituras.at(-1)
+  const primeira = leituras.find(l => ultima.em - l.em <= 180 * DIA_MS)
+  const dias = ultima && (ultima.em - primeira.em) / DIA_MS
+  if (!(dias >= 7 && ultima.valor > primeira.valor)) return null
+  return ultima.em + ((alvo - ultima.valor) * dias) / (ultima.valor - primeira.valor) * DIA_MS
+}
+
 const veiculo = (id, nome, artigo, exemplo, gatilho, documento) => ({
   id,
   nome,
@@ -44,7 +53,7 @@ const veiculo = (id, nome, artigo, exemplo, gatilho, documento) => ({
     { id: 'oleoCada', tipo: 'numero', rotulo: 'Troca de óleo a cada (km)', pergunta: `De quantos em quantos km você troca o óleo d${artigo}?`, exemplo: 'veja no manual' },
     { id: 'documento', tipo: 'data', rotulo: documento, pergunta: `Quando vence o ${documento.toLowerCase()} d${artigo}?` },
   ],
-  ver({ v, agora }) {
+  ver({ v, historico, agora }) {
     const linhas = []
     const [atual, ultima, cada] = [v('km'), v('oleoKm'), v('oleoCada')]
     if (atual && ultima && cada) {
@@ -52,6 +61,14 @@ const veiculo = (id, nome, artigo, exemplo, gatilho, documento) => ({
       linhas.push(resta > 0
         ? { texto: `Faltam ${km(resta)} para trocar o óleo`, alerta: resta <= cada * 0.15 }
         : { texto: `O óleo passou ${km(-resta)} do ponto de troca`, alerta: true })
+      const quando = resta > 0 && previsao(historico('km'), ultima + cada)
+      if (quando) {
+        const n = faltam(quando, agora)
+        const dia = new Date(quando).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: n > 330 ? 'numeric' : undefined })
+        linhas.push(n > 0
+          ? { texto: `No seu ritmo, a troca de óleo cai por volta de ${dia}`, alerta: n <= 14 }
+          : { texto: 'No seu ritmo, a troca de óleo já deve ter chegado. Informe o km de hoje.', alerta: true })
+      }
     } else if (atual || ultima || cada) linhas.push({ texto: 'Com km atual, última troca e intervalo eu calculo o óleo' })
     if (v('documento')) {
       const n = faltam(v('documento'), agora)
@@ -192,7 +209,7 @@ export function analisar({ itens, fichas, financas, kmAntigo, hojeISO, agora = D
   return ASSUNTOS.map(a => {
     const meus = itens.filter(i => a.gatilho.test(semAcento(i.texto)) || i.area === a.nome)
     const v = campo => mapa.get(`${a.id}.${campo}`)?.valor ?? (a.id === 'moto' && campo === 'km' ? kmAntigo : null) ?? null
-    const linhas = a.ver({ v, itens: meus, financas, hojeISO, agora })
+    const linhas = a.ver({ historico: c => mapa.get(`${a.id}.${c}`)?.historico ?? [], v, itens: meus, financas, hojeISO, agora })
     const sabe = a.campos.some(c => mapa.get(`${a.id}.${c.id}`)) || (a.id === 'moto' && !!kmAntigo)
     return { ...a, itens: meus, linhas, v, resposta: c => mapa.get(`${a.id}.${c}`), ativo: meus.length > 0 || sabe || (a.id === 'contas' && linhas.length > 0) }
   })
