@@ -83,3 +83,12 @@ export function lerValor(texto) {
   const m = /^(\d{1,3}(?:\.\d{3}){0,2}|\d{1,9})(?:,(\d{1,2}))?$/.exec(texto.replace(/R\$|\s/g, ''))
   return m ? Number(m[1].replaceAll('.', '')) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : null
 }
+
+const TIPOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+// devolve [campo, mensagem] do primeiro problema do formulário do cofre, ou null
+export function problemaNoDocumento(valor, arquivo) {
+  if (valor && lerValor(valor) === null) return ['valor', 'Não entendi o valor. Escreva como 1.234,56.']
+  if (!TIPOS.includes(arquivo.type)) return ['arquivo', 'Esse tipo de arquivo não entra. Escolha PDF, JPG, PNG ou WEBP.']
+  if (arquivo.size > 10 * 1024 * 1024) return ['arquivo', 'O arquivo passa de 10 MB. Escolha um menor.']
+  return null
+}

@@ -17,6 +17,14 @@ export default function App() {
   const [barra, setBarra] = useState(false)
   const [foco, setFoco] = useState(null)
 
+  // Arquivar e Feito agem na hora, com 10 s para desfazer
+  const [volta, setVolta] = useState(null)
+  useEffect(() => {
+    if (!volta) return
+    const relogio = setTimeout(() => setVolta(null), 10000)
+    return () => clearTimeout(relogio)
+  }, [volta])
+
   const financas = useFinancas(tela)
   const [oculto, setOculto] = useState(() => localStorage.getItem('stash-oculto') === '1')
   const alternar = () => {
@@ -37,6 +45,13 @@ export default function App() {
 
   const ativos = db.itens.filter(i => !i.arquivado)
   const mudar = (id, campos) => setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === id ? { ...i, ...campos, mudou: Date.now() } : i)) }))
+
+  const comVolta = (aviso, id, campos, antes) => {
+    mudar(id, campos)
+    setVolta({ aviso, id, antes })
+  }
+  const arquivar = item => comVolta('Arquivado.', item.id, { arquivado: true }, { arquivado: false })
+  const concluirData = item => comVolta('Data marcada como feita.', item.id, { prazo: null }, { prazo: item.prazo })
 
   function guardar(texto, area, palpite, ensinar) {
     const item = { id: crypto.randomUUID(), texto: limpar(texto), original: texto, area, criado: Date.now(), prazo: prazo(texto), forca: 0 }
@@ -61,10 +76,19 @@ export default function App() {
       <span className="marca serif">Stash</span>
       {erro && <p className="alerta" role="alert">{erro}</p>}
 
-      {tela === 'hoje' && <Hoje financas={financas.dados} oculto={oculto} db={db} ativos={ativos} mudar={mudar} setDb={setDb} ir={setTela} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
-      {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} />}
+      {tela === 'hoje' && <Hoje financas={financas.dados} oculto={oculto} db={db} ativos={ativos} concluirData={concluirData} setDb={setDb} ir={setTela} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
+      {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} />}
       {tela === 'cofre' && <Cofre itens={ativos} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} />}
+
+      <div role="status">
+        {volta && (
+          <div className="volta painel">
+            {volta.aviso}
+            <button className="leve" onClick={() => { mudar(volta.id, volta.antes); setVolta(null) }}>Desfazer</button>
+          </div>
+        )}
+      </div>
 
       <div className="base">
         <button className="chamar painel" onClick={() => setBarra(true)}>

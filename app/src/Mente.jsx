@@ -28,7 +28,7 @@ function montar(antes, itens) {
   return { nos, elos }
 }
 
-export default function Mente({ itens, foco, setFoco, mudar }) {
+export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
   const tela = useRef(null)
   const grafo = useRef({ nos: [], elos: [] })
   const focoRef = useRef(foco)
@@ -218,7 +218,7 @@ export default function Mente({ itens, foco, setFoco, mudar }) {
           {endereco && <p><a href={endereco} target="_blank" rel="noreferrer">Abrir o link</a></p>}
           <div className="linha">
             <button className="item claro" disabled={item.forca >= 3} onClick={() => mudar(item.id, { forca: item.forca + 1, alimentado: Date.now() })}>Alimentar</button>
-            <button className="item sel" onClick={() => { mudar(item.id, { arquivado: true }); setFoco(null) }}>Arquivar</button>
+            <button className="item sel" onClick={() => { arquivar(item); setFoco(null) }}>Arquivar</button>
             <button className="item sel" onClick={() => setFoco(null)}>Fechar</button>
           </div>
         </aside>

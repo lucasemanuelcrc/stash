@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { Captcha, captcha } from './Entrar.jsx'
 import { PALPITES } from './entender.js'
-import { lerValor, hoje } from './contas.js'
+import { lerValor, hoje, problemaNoDocumento } from './contas.js'
 import Icone from './Icone.jsx'
 
 const FILTROS = ['Tudo', 'Pix', 'Documentos']
@@ -58,6 +58,7 @@ function Aberto({ areas, trancar }) {
   const [filtro, setFiltro] = useState('Tudo')
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [erroForm, setErroForm] = useState('')
 
   const carregar = async () => {
     // shortcut: a API devolve até 1000 registros; paginar quando chegar perto disso.
@@ -75,11 +76,14 @@ function Aberto({ areas, trancar }) {
     const f = new FormData(form)
     const arquivo = f.get('arquivo')
     const valor = f.get('valor').trim()
+    const problema = problemaNoDocumento(valor, arquivo)
+    if (problema) {
+      form.elements[problema[0]].focus()
+      return setErroForm(problema[1])
+    }
     const cents = valor ? lerValor(valor) : null
-    if (valor && cents === null) return setErro('Não entendi o valor. Escreva como 1.234,56.')
-    if (arquivo.size > 10 * 1024 * 1024) return setErro('O arquivo passa de 10 MB.')
     setOcupado(true)
-    setErro('')
+    setErroForm('')
     try {
       const { user } = ok(await supabase.auth.getSession()).session
       const id = crypto.randomUUID()
@@ -93,7 +97,7 @@ function Aberto({ areas, trancar }) {
       form.reset()
       await carregar()
     } catch {
-      setErro('Não consegui guardar. Só entram PDF, JPG, PNG ou WEBP de até 10 MB.')
+      setErroForm('Não consegui guardar agora. Verifique a conexão e tente de novo.')
     }
     setOcupado(false)
   }
@@ -167,6 +171,7 @@ function Aberto({ areas, trancar }) {
           <label>Área<select name="area">{areas.map(a => <option key={a}>{a}</option>)}</select></label>
           <label>Valor (opcional)<input name="valor" inputMode="decimal" placeholder="120,00" /></label>
           <label>Data<input name="data" type="date" required defaultValue={hoje()} /></label>
+          {erroForm && <p role="alert">{erroForm}</p>}
           <button className="item claro" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar no cofre'}</button>
         </form>
       </aside>

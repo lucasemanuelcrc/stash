@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor } from './contas.js'
+import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, problemaNoDocumento } from './contas.js'
 
 const item = (o) => ({ kind: 'purchase', description: 'x', installment: 1, ...o })
 const f = {
@@ -28,4 +28,12 @@ test('valor digitado vira centavos, e o que é duvidoso é recusado', () => {
   assert.equal(lerValor('R$ 1.234,5'), 123450)
   assert.equal(lerValor('120'), 12000)
   assert.equal(lerValor('12.50'), null)
+})
+
+test('cofre: aponta o campo com problema', () => {
+  const pdf = { type: 'application/pdf', size: 1000 }
+  assert.equal(problemaNoDocumento('', pdf), null)
+  assert.equal(problemaNoDocumento('abc', pdf)[0], 'valor')
+  assert.equal(problemaNoDocumento('10,00', { type: 'text/plain', size: 1 })[0], 'arquivo')
+  assert.equal(problemaNoDocumento('', { ...pdf, size: 11 * 1024 * 1024 })[0], 'arquivo')
 })

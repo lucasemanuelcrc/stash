@@ -57,6 +57,7 @@ main { animation:surgir .5s cubic-bezier(.2,1.2,.4,1) }
 .comando[open] { animation:surgir .35s cubic-bezier(.2,1.4,.4,1) }
 .entrada { display:flex; align-items:center; gap:14px; padding:18px 22px; border-bottom:1px solid var(--borda) }
 .entrada input { flex:1; border:0; outline:0; font-size:30px; padding:0 4px }
+.entrada:has(input:focus-visible) { box-shadow:inset 0 -2px var(--lavanda) }
 .corpo { padding:12px; max-height:50vh; overflow:auto }
 .corpo > p { margin:6px 16px }
 .opcao { display:flex; align-items:center; gap:14px; width:100%; min-height:50px; padding:0 16px; border-radius:18px; text-align:left }
@@ -156,3 +157,11 @@ select, input[type=date] { min-height:44px; border:1px solid var(--borda); borde
   option:checked { background:var(--lavanda); color:var(--fundo); font-weight:600 }
   option::checkmark { content:'●'; order:1; font-size:8px }
 }
+  
+/* textos longos: cortam na busca e no Hoje; na Mente o texto rola e os botões continuam à vista */
+.opcao span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hoje .cartao h2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.cartao-lateral h2 { max-height:40vh; overflow:auto }
+.volta { position:fixed; z-index:3; top:16px; left:50%; translate:-50%; display:flex; align-items:center; gap:16px; padding:8px 10px 8px 22px; white-space:nowrap }
+.novo [role=alert] { grid-column:1 / -1; margin:0; font-size:13px }
+option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }

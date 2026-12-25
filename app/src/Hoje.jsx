@@ -16,7 +16,7 @@ function Cartao({ rotulo, titulo, detalhe, children }) {
   )
 }
 
-export default function Hoje({ financas, oculto, db, ativos, mudar, setDb, ir, abrirBarra, verNaMente }) {
+export default function Hoje({ financas, oculto, db, ativos, concluirData, setDb, ir, abrirBarra, verNaMente }) {
   const [km, setKm] = useState('')
   const hora = new Date().getHours()
   const proximo = ativos.filter(i => i.prazo).sort((a, b) => a.prazo - b.prazo)[0]
@@ -43,7 +43,7 @@ export default function Hoje({ financas, oculto, db, ativos, mudar, setDb, ir, a
         <div className="cartoes">
           {proximo ? (
             <Cartao rotulo={proximo.prazo < new Date().setHours(0, 0, 0, 0) ? 'ATRASADO' : 'PRÓXIMA DATA'} titulo={proximo.texto} detalhe={dia(proximo.prazo, { weekday: 'long', day: 'numeric', month: 'short' })}>
-              <button className="leve" onClick={() => mudar(proximo.id, { prazo: null })}>Feito</button>
+              <button className="leve" onClick={() => concluirData(proximo)}>Feito</button>
             </Cartao>
           ) : (
             <Cartao rotulo="DATAS" titulo="Nada marcado" detalhe="Escreva “sexta” ou “amanhã” ao guardar." />
