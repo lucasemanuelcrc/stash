@@ -1,31 +1,41 @@
 import { useEffect, useRef, useState } from 'react'
 import { link, porExtenso } from './entender.js'
 import { corDaArea } from './cores.js'
+import { escolher } from './mente.js'
 
 const VELHA = 14 * 864e5
 
 // Mantém posição e velocidade de quem já existia; só os novos nascem no centro.
-function montar(antes, itens, cores) {
+function montar(antes, visao, todos, cores) {
   const velhos = new Map(antes.nos.map(n => [n.chave, n]))
   const nos = []
   const elos = []
   const criar = (chave, dados) => {
-    const n = { x: (Math.random() - 0.5) * 90, y: (Math.random() - 0.5) * 90, vx: 0, vy: 0, fase: Math.random() * 9, nasce: 0, ...velhos.get(chave), ...dados, chave }
+    const n = { x: (Math.random() - 0.5) * 90, y: (Math.random() - 0.5) * 90, vx: 0, vy: 0, fase: Math.random() * 9, nasce: 0, ...velhos.get(chave), fixo: false, abre: null, numero: null, ...dados, chave }
     nos.push(n)
     return n
   }
-  const eu = criar('eu', { titulo: 'Você', r: 42, cor: '#f4f5f7', eu: true, x: 0, y: 0 })
-  ;[...new Set(itens.map(i => i.area))].forEach((area, k) => {
-    const seus = itens.filter(i => i.area === area)
+  // as áreas saem de todos, para a cor não mudar quando só uma está na tela
+  const areas = [...new Set(todos.map(i => i.area))]
+  const aberta = visao.modo === 'area'
+  const eu = criar('eu', { titulo: 'Você', r: 42, cor: '#f4f5f7', eu: true, ...(!aberta && { fixo: true, x: 0, y: 0 }) })
+  areas.forEach((area, k) => {
+    if (aberta && area !== visao.area) return
     const cor = corDaArea(area, k, cores)
-    const centro = criar('a:' + area, { titulo: area, cor, r: 20 + Math.min(20, seus.length * 3) })
-    elos.push({ a: eu, b: centro, l: 210 })
-    for (const i of seus) {
+    const quantos = todos.filter(i => i.area === area).length
+    const centro = criar('a:' + area, {
+      titulo: area, cor, r: 20 + Math.min(20, quantos * (visao.modo === 'tudo' ? 3 : 0.7)),
+      ...(visao.modo === 'areas' && { abre: area, numero: quantos }),
+      ...(aberta && { fixo: true, x: 0, y: 0, r: 44 }),
+    })
+    elos.push({ a: eu, b: centro, l: aberta ? 300 : 210 })
+    for (const i of visao.itens.filter(i => i.area === area)) {
       const m = criar('i:' + i.id, { titulo: i.texto, id: i.id, google: i.google, cor, r: 9 + i.forca * 4, velha: Date.now() - (i.alimentado ?? i.criado) > VELHA })
-      elos.push({ a: centro, b: m, l: 110 })
+      elos.push({ a: centro, b: m, l: aberta ? 170 : 110 })
     }
+    if (visao.resto.length) elos.push({ a: centro, b: criar('mais', { titulo: 'ver os outros', numero: '+' + visao.resto.length, mais: true, cor: '#3a3f55', r: 24 }), l: 170 })
   })
-  return { nos, elos }
+  return { nos, elos, recentrar: antes.modo !== visao.modo || antes.area !== visao.area, modo: visao.modo, area: visao.area }
 }
 
 export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, cores, daAgenda, ocultar }) {
@@ -37,10 +47,20 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
   const todos = [...itens, ...daAgenda]
   const item = todos.find(i => i.id === foco)
   const versaoAgenda = daAgenda.map(i => i.id + i.area + i.texto).join()
+  const [aberta, setAberta] = useState(null)
+  const [vendoResto, setVendoResto] = useState(false)
+  const visao = escolher(todos, item?.area ?? aberta, foco)
+  const versaoVisao = [visao.modo, visao.area, visao.resto.length, ...visao.itens.map(i => i.id)].join()
+  const voltar = () => { setVendoResto(false); setAberta(null); setFoco(null) }
+
+  // quem chega por busca ou pelo Hoje continua na área do pensamento depois de fechar o cartão
+  useEffect(() => {
+    if (item) { setAberta(item.area); setVendoResto(false) }
+  }, [foco])
 
   useEffect(() => {
-    grafo.current = montar(grafo.current, todos, cores)
-  }, [itens, cores, versaoAgenda])
+    grafo.current = montar(grafo.current, visao, todos, cores)
+  }, [itens, cores, versaoAgenda, versaoVisao])
 
   useEffect(() => {
     const cv = tela.current
@@ -93,7 +113,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
       const dy = e.clientY - ultimo.y
       ultimo = { x: e.clientX, y: e.clientY }
       andou += Math.abs(dx) + Math.abs(dy)
-      if (pego && !pego.eu) {
+      if (pego && !pego.fixo) {
         pego.x += dx / zoom
         pego.y += dy / zoom
       } else {
@@ -103,7 +123,12 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
     }
     cv.onpointerup = e => {
       dedos.delete(e.pointerId)
-      if (ultimo && andou < 8) setFoco(pego?.id ?? null)
+      if (ultimo && andou < 8) {
+        setFoco(pego?.id ?? null)
+        setVendoResto(!!pego?.mais)
+        if (pego?.abre) setAberta(pego.abre)
+        if (pego?.eu && grafo.current.modo === 'area') setAberta(null)
+      }
       pego = ultimo = null
     }
     cv.onpointercancel = e => {
@@ -119,6 +144,11 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
     const desenhar = ms => {
       const t = calmo.matches ? 0 : ms / 1000
       const { nos, elos } = grafo.current
+      if (grafo.current.recentrar) { // mudou de vista: volta ao enquadramento inicial
+        grafo.current.recentrar = false
+        arrasto.x = arrasto.y = 0
+        zoom = base
+      }
       // cada par uma vez só: o empurrão em uma é o oposto do empurrão na outra
       for (let i = 0; i < nos.length; i++) {
         const a = nos[i]
@@ -145,7 +175,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
       const [lado, cima, baixo] = W < 700 ? [72, 120, 190] : [100, 90, 150]
       const dentro = (v, de, ate) => Math.max(de, Math.min(ate, v))
       for (const n of nos) {
-        if (n.eu || n === pego) {
+        if (n.fixo || n === pego) {
           n.vx = n.vy = 0
           continue
         }
@@ -209,8 +239,13 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
           g.fill()
         }
         g.textAlign = 'center'
+        if (n.numero) {
+          g.fillStyle = n.mais ? '#f4f5f7' : '#0b0c0e'
+          g.font = '600 15px Figtree, sans-serif'
+          g.fillText(n.numero, p.x, p.y + 5)
+        }
         g.fillStyle = n.eu ? '#0b0c0e' : '#f4f5f7'
-        g.font = n.eu ? 'italic 300 20px Fraunces, Georgia, serif' : n.id ? '500 13px Figtree, sans-serif' : '300 22px Fraunces, Georgia, serif'
+        g.font = n.eu ? 'italic 300 20px Fraunces, Georgia, serif' : n.id || n.mais ? '500 13px Figtree, sans-serif' : '300 22px Fraunces, Georgia, serif'
         g.fillText(n.titulo.length > (W < 700 ? 18 : 24) ? n.titulo.slice(0, W < 700 ? 17 : 23) + '…' : n.titulo, p.x, n.eu ? p.y + 7 : p.y + r + 20)
       }
       g.globalAlpha = 1
@@ -229,10 +264,16 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
   }, [setFoco])
 
   useEffect(() => {
-    const tecla = e => e.key === 'Escape' && setFoco(null)
+    // Esc fecha uma coisa por vez: cartão, lista, área
+    const tecla = e => {
+      if (e.key !== 'Escape') return
+      if (foco) setFoco(null)
+      else if (vendoResto) setVendoResto(false)
+      else setAberta(null)
+    }
     addEventListener('keydown', tecla)
     return () => removeEventListener('keydown', tecla)
-  }, [setFoco])
+  }, [foco, vendoResto, setFoco])
 
   const areas = new Set(todos.map(i => i.area)).size
   const endereco = item && !item.google && link(item.original)
@@ -241,13 +282,22 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
     <main className="mente">
       <canvas ref={tela} role="img" aria-label="Mapa dos seus pensamentos" />
       <header>
-        <h1>Sua mente</h1>
-        <span className="apagado">{todos.length ? `${areas} área(s) · ${itens.length} pensamento(s)${daAgenda.length ? ` · ${daAgenda.length} da agenda` : ''}` : 'Vazia por enquanto. Guarde algo pela barra de baixo.'}</span>
+        <h1>{visao.modo === 'area' ? visao.area : 'Sua mente'}</h1>
+        <span className="apagado">{visao.modo === 'area' ? `${visao.total} na área · mostrando ${visao.itens.length}` : todos.length ? `${areas} área(s) · ${itens.length} pensamento(s)${daAgenda.length ? ` · ${daAgenda.length} da agenda` : ''}` : 'Vazia por enquanto. Guarde algo pela barra de baixo.'}</span>
+        {visao.modo === 'area' && <button className="leve" onClick={voltar}>← Todas as áreas</button>}
       </header>
       {/* caminho por teclado e leitor de tela: o canvas não é navegável */}
       <nav className="so-teclado" aria-label="Pensamentos">
         {todos.map(i => <button key={i.id} onClick={() => setFoco(i.id)}>{i.area}: {i.texto}</button>)}
       </nav>
+      {vendoResto && !item && visao.resto.length > 0 && (
+        <aside className="cartao-lateral painel" aria-live="polite">
+          <small>{visao.area}</small>
+          <h2>Os outros {visao.resto.length}</h2>
+          <div className="resto">{visao.resto.map(i => <button key={i.id} className="leve" onClick={() => setFoco(i.id)}>{i.texto}</button>)}</div>
+          <div className="linha"><button className="item sel" onClick={() => setVendoResto(false)}>Fechar</button></div>
+        </aside>
+      )}
       {item?.google && (
         <aside className="cartao-lateral painel" aria-live="polite">
           <small>{item.area} · Google Agenda</small>

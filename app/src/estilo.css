@@ -74,6 +74,9 @@ main { animation:surgir .5s cubic-bezier(.2,1.2,.4,1) }
 .mente header { position:absolute; left:100px; top:72px; pointer-events:none }
 .cartao-lateral { position:absolute; right:40px; top:50%; translate:0 -50%; width:320px; padding:26px; animation:surgir .4s }
 .cartao-lateral h2 { font-size:28px; margin:8px 0; overflow-wrap:anywhere }
+.mente header button { display:block; margin-top:12px; pointer-events:auto }
+.resto { display:flex; flex-direction:column; gap:6px; max-height:40vh; overflow:auto }
+.resto button { flex:none; text-align:left }
 .so-teclado { position:absolute; left:-9999px }
 .so-teclado:focus-within { left:100px; top:180px; max-height:50vh; overflow:auto; display:flex; flex-direction:column; background:var(--painel); border-radius:20px; padding:10px }
 
