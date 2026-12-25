@@ -43,6 +43,7 @@ export function useMemoria() {
   const [semNuvem, setSemNuvem] = useState(false)
   const [pronto, setPronto] = useState(false)
   const [tentativa, setTentativa] = useState(0)
+  const [sincronizado, setSincronizado] = useState(null)
   const enviado = useRef({ itens: new Map(), prefs: '' })
   const fila = useRef(Promise.resolve())
 
@@ -93,11 +94,12 @@ export function useMemoria() {
         enviado.current.prefs = atual
       }
       setSemNuvem(false)
+      setSincronizado(Date.now())
     }).catch(() => setSemNuvem(true))
   }, [db, pronto, tentativa])
 
   const erro = semLocal
     ? 'Não consegui salvar neste navegador. O que você guardar pode se perder.'
     : semNuvem ? 'Sem contato com a nuvem. Está salvo só neste navegador, e envio quando der.' : ''
-  return [db, setDb, erro]
+  return [db, setDb, erro, sincronizado]
 }

@@ -89,11 +89,5 @@ export default function Portao({ children }) {
       </>
     )
   }
-  return (
-    <>
-      {children}
-      {/* scope local: sair daqui não derruba a sessão do Wallet */}
-      <button className="sair leve" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sair</button>
-    </>
-  )
+  return children
 }

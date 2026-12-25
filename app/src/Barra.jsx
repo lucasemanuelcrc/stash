@@ -4,7 +4,7 @@ import Icone from './Icone.jsx'
 
 const Fala = window.SpeechRecognition || window.webkitSpeechRecognition
 
-export default function Barra({ db, ativos, guardar, fechar, verNaMente }) {
+export default function Barra({ padrao, db, ativos, guardar, fechar, verNaMente }) {
   const [texto, setTexto] = useState('')
   const [duvida, setDuvida] = useState(null)
   const [outra, setOutra] = useState('')
@@ -35,7 +35,9 @@ export default function Barra({ db, ativos, guardar, fechar, verNaMente }) {
   function enviar(e) {
     e.preventDefault()
     if (!r) return
-    r.certeza ? concluir(r.area) : setDuvida(r)
+    if (r.certeza) concluir(r.area)
+    else if (!r.area && padrao) concluir(padrao) // sem palpite nenhum, vai para a área padrão escolhida no Perfil
+    else setDuvida(r)
   }
 
   function ouvir() {

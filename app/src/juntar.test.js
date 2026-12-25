@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { juntar, excluido } from './juntar.js'
+import { juntar, excluido, resumo } from './juntar.js'
 
 test('junta sem perder nada e fica com a versão mais nova', () => {
   const local = { itens: [{ id: 'a', criado: 1, mudou: 9, t: 'local' }, { id: 'b', criado: 2, t: 'velho' }, { id: 'c', criado: 3 }], aprendido: { x: 'Moto' }, km: 5 }
@@ -16,4 +16,10 @@ test('excluído não volta de uma cópia antiga e não guarda o texto', () => {
   const { itens } = juntar({ itens: [item], aprendido: {} }, { itens: [excluido(item, 3)], prefs: null })
   assert.equal(itens[0].apagado, true)
   assert.doesNotMatch(JSON.stringify(itens), /segredo/)
+})
+
+test('resumo do perfil ignora excluídos e conta arquivado só nos dias', () => {
+  const dia = 864e5
+  const r = resumo([{ criado: dia * 10, area: 'Moto' }, { criado: dia * 10, area: 'Moto' }, { criado: dia * 20, area: 'Casa', arquivado: true }, { criado: 1, apagado: true }])
+  assert.deepEqual(r, { pensamentos: 2, areas: 1, dias: 2, desde: dia * 10 })
 })

@@ -1,52 +1,134 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
+import { resumo } from './juntar.js'
 
-export default function Ajustes({ usuario, oculto, alternar, arquivados, restaurar, excluir }) {
+const BREVE = ['Foto de perfil', 'Cores por área', 'Lembretes de datas', 'Stash no celular', 'Cofre mais forte', 'Assistente']
+const CORES = [['lavanda', 'Lavanda'], ['rosa', 'Rosa']]
+
+function Janela({ titulo, fechar, children }) {
+  const caixa = useRef(null)
+  useEffect(() => {
+    if (!caixa.current.open) caixa.current.showModal()
+  }, [])
+  return (
+    <dialog ref={caixa} className="comando janela painel" aria-label={titulo} onClose={fechar} onClick={e => e.target === caixa.current && fechar()}>
+      <div className="entrada">
+        <h2>{titulo}</h2>
+        <button className="leve" onClick={fechar}>Fechar</button>
+      </div>
+      <div className="corpo" aria-live="polite">{children}</div>
+    </dialog>
+  )
+}
+
+export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia }) {
+  const [janela, setJanela] = useState(null)
   const [aviso, setAviso] = useState('')
+  const dados = usuario?.user_metadata ?? {}
+  const nome = dados.stash_nome
+  const cor = dados.stash_cor === 'rosa' ? 'rosa' : 'lavanda'
+  const { pensamentos, areas: quantasAreas, dias, desde } = resumo(itens)
 
-  // o nome fica nos dados da conta (a mesma do Wallet), numa chave só do Stash
-  async function salvarNome(e) {
-    e.preventDefault()
-    const nome = new FormData(e.currentTarget).get('nome').trim()
+  // nome, frase e cor ficam nos dados da conta (a mesma do Wallet), em chaves só do Stash
+  async function salvar(campos) {
     setAviso('Salvando…')
-    const { error } = await supabase.auth.updateUser({ data: { stash_nome: nome } })
-    setAviso(error ? 'Não consegui salvar o nome. Verifique a conexão e tente de novo.' : 'Nome salvo.')
+    const { error } = await supabase.auth.updateUser({ data: campos })
+    setAviso(error ? 'Não consegui salvar. Verifique a conexão e tente de novo.' : '')
+    return !error
+  }
+
+  async function editar(e) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    if (await salvar({ stash_nome: f.get('nome').trim(), stash_frase: f.get('frase').trim() })) setJanela(null)
+  }
+
+  function baixar() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(copia(), null, 2)], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `stash-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const apagar = i => confirm(`Excluir “${i.texto.slice(0, 80)}” de vez? Não dá para desfazer.`) && excluir(i)
 
   return (
-    <main className="ajustes">
-      <div className="coluna">
-        <header>
-          <h1>Ajustes</h1>
-          <span className="apagado">Seu perfil e suas preferências.</span>
-        </header>
-        <section className="cartao">
-          <small>PERFIL</small>
-          {usuario ? (
-            <>
-              <form className="nome" key={usuario.user_metadata.stash_nome} onSubmit={salvarNome}>
-                <label htmlFor="nome">Como quer ser chamado</label>
-                <div className="linha">
-                  <input id="nome" name="nome" maxLength={40} autoComplete="given-name" defaultValue={usuario.user_metadata.stash_nome} />
-                  <button className="leve">Salvar</button>
-                </div>
-              </form>
-              <p>{usuario.email}</p>
-              <p role="status">{aviso}</p>
-            </>
-          ) : <p>Sem login neste navegador.</p>}
-        </section>
+    <main className={'perfil ' + cor}>
+      <section className="topo">
+        <div className="eu" aria-hidden="true">{(nome || usuario?.email || 'S')[0].toUpperCase()}</div>
+        <div>
+          <h1>{nome || 'Seu perfil'}</h1>
+          <p>{dados.stash_frase && `“${dados.stash_frase}” · `}{desde ? `no Stash desde ${new Date(desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}` : 'recém-chegado ao Stash'}</p>
+          <div className="numeros">
+            <div><b>{pensamentos}</b><span>pensamento(s)</span></div>
+            <div><b>{quantasAreas}</b><span>área(s)</span></div>
+            <div><b>{dias}</b><span>dia(s) com algo guardado</span></div>
+          </div>
+        </div>
+        {usuario && <button className="leve" onClick={() => { setAviso(''); setJanela('editar') }}>Editar perfil</button>}
+      </section>
+
+      <div className="cartoes">
         <section className="cartao">
           <small>PREFERÊNCIAS</small>
-          <button className="leve" aria-pressed={oculto} onClick={alternar}>{oculto ? 'Mostrar valores das finanças' : 'Esconder valores das finanças'}</button>
+          <div className="lin"><span>Valores das finanças</span><button className="leve" aria-pressed={oculto} onClick={alternar}>{oculto ? 'Escondidos' : 'Visíveis'}</button></div>
+          <label className="lin">Abrir o app em
+            <select value={inicio} onChange={e => mudarInicio(e.target.value)}>{telas.map(([id, , n]) => <option key={id} value={id}>{n}</option>)}</select>
+          </label>
+          <label className="lin">Área padrão
+            <select value={padrao} onChange={e => mudarPadrao(e.target.value)}>
+              <option value="">Perguntar</option>
+              {areas.map(a => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </label>
+          {usuario && (
+            <div className="lin"><span>Cor do seu símbolo</span>
+              <span className="linha">{CORES.map(([id, n]) => <button key={id} className={'cor ' + id} aria-label={n} aria-pressed={cor === id} onClick={() => salvar({ stash_cor: id })} />)}</span>
+            </div>
+          )}
+        </section>
+
+        <section className="cartao">
+          <small>SEUS DADOS</small>
+          <div className="lin"><span>Cópia dos pensamentos</span><button className="leve" onClick={baixar}>Baixar</button></div>
+          <div className="lin"><span>Arquivados</span><button className="leve" onClick={() => setJanela('arquivados')}>Ver {arquivados.length}</button></div>
+          <div className="lin"><span>Guardado em</span><span>{usuario ? 'nuvem e navegador' : 'só neste navegador'}</span></div>
+        </section>
+
+        <section className="cartao">
+          <small>CONTA</small>
+          {usuario ? (
+            <>
+              <div className="lin"><span>E-mail</span><span className="quebra">{usuario.email}</span></div>
+              <div className="lin"><span>Sincronizado</span><span>{erro ? 'com problema' : sincronizado ? `às ${new Date(sincronizado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'aguardando…'}</span></div>
+              {/* scope local: sair daqui não derruba a sessão do Wallet */}
+              <div className="lin"><span>Sessão neste navegador</span><button className="leve" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sair</button></div>
+            </>
+          ) : <p className="apagado">Sem login neste navegador.</p>}
+          {!janela && <p role="status">{aviso}</p>}
         </section>
       </div>
 
-      <section className="painel arquivo-morto" aria-labelledby="arquivados">
-        <h2 id="arquivados">Arquivados ({arquivados.length})</h2>
-        <div className="rolagem" aria-live="polite">
+      <section className="breve">
+        <small>EM BREVE</small>
+        {BREVE.map(x => <span key={x}>{x}</span>)}
+      </section>
+
+      {janela === 'editar' && (
+        <Janela titulo="Editar perfil" fechar={() => setJanela(null)}>
+          <form className="editar" onSubmit={editar}>
+            <label>Como quer ser chamado<input name="nome" maxLength={40} autoComplete="off" defaultValue={nome} /></label>
+            <label>Uma frase sua<input name="frase" maxLength={80} autoComplete="off" placeholder="Guardar para lembrar…" defaultValue={dados.stash_frase} /></label>
+            {aviso && <p role="alert">{aviso}</p>}
+            <button className="item claro">Salvar</button>
+          </form>
+        </Janela>
+      )}
+
+      {janela === 'arquivados' && (
+        <Janela titulo="Arquivados" fechar={() => setJanela(null)}>
           {!arquivados.length && <p className="apagado">Nada arquivado. O que você arquivar na Mente aparece aqui.</p>}
           {[...arquivados].sort((a, b) => b.mudou - a.mudou).map(i => (
             <div className="arquivo" key={i.id}>
@@ -55,8 +137,8 @@ export default function Ajustes({ usuario, oculto, alternar, arquivados, restaur
               <button className="leve" onClick={() => apagar(i)}>Excluir</button>
             </div>
           ))}
-        </div>
-      </section>
+        </Janela>
+      )}
     </main>
   )
 }

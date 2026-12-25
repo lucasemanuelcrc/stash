@@ -99,7 +99,6 @@ button:not(:disabled, .portal):active { translate:0; scale:.96 }
 .entrar { display:flex; flex-direction:column; gap:16px; width:380px; padding:30px; text-align:left }
 .entrar label { display:flex; flex-direction:column; gap:6px; font-weight:500 }
 .entrar p { margin:0; color:var(--rosa) }
-.sair { position:fixed; z-index:2; right:36px; top:76px }
 body:has(.entrar) { min-width:0 }
 .entrar { max-width:calc(100vw - 32px) }
 
@@ -172,26 +171,42 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 @keyframes sair-tela { to { opacity:0; transform:translateY(-10px) } }
 .base { view-transition-name:base }
 .marca { view-transition-name:marca }
-.sair { view-transition-name:sair }
 .volta { view-transition-name:volta }
-::view-transition-group(base), ::view-transition-group(marca), ::view-transition-group(sair), ::view-transition-group(volta) { animation:none; z-index:10 }
+::view-transition-group(base), ::view-transition-group(marca), ::view-transition-group(volta) { animation:none; z-index:10 }
 /* onde há a transição, ela substitui o surgir das telas; o cofre mantém o dele ao destrancar */
 @supports (view-transition-class:a) { main:not(.cofre) { animation:none } }
 @media (prefers-reduced-motion:reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none !important } }
 
-/* perfil e configurações, em uma tela só: apenas a lista de arquivados rola */
-.ajustes { display:grid; grid-template-columns:minmax(0, 420px) minmax(0, 720px); justify-content:space-between; gap:40px; height:100vh; padding:48px 56px 112px 100px }
-.coluna { display:flex; flex-direction:column; gap:18px; min-height:0; overflow:auto }
-.ajustes .cartao { min-height:0; align-items:stretch }
-.ajustes .cartao > button { align-self:flex-start; margin-top:0 }
-.ajustes .nome { display:flex; flex-direction:column; gap:6px; margin:0; font-weight:500 }
-.ajustes .nome input { flex:1; width:auto }
-.ajustes [role=status]:empty { display:none }
-.arquivo-morto { display:flex; flex-direction:column; gap:10px; min-height:0; margin-top:88px; padding:24px }
-.arquivo-morto h2 { font-size:28px; padding:0 10px }
-.rolagem { flex:1; min-height:0; overflow:auto }
+/* perfil, em uma tela só */
+.perfil { --tom:var(--lavanda); height:100vh; max-width:1200px; margin:auto; padding:clamp(56px,9vh,88px) 40px 108px; display:grid; grid-template-rows:auto minmax(0,340px) auto; align-content:center; gap:clamp(14px,3vh,28px) }
+.perfil.rosa { --tom:var(--rosa) }
+.topo { display:flex; align-items:center; gap:32px }
+.eu { flex:none; width:clamp(104px,17vh,150px); aspect-ratio:1; display:grid; place-items:center; border-radius:43% 57% 61% 39% / 49% 45% 55% 51%; background:radial-gradient(circle at 35% 30%, var(--tom), var(--fundo) 130%); box-shadow:0 0 70px color-mix(in srgb, var(--tom) 40%, transparent); color:var(--fundo); font:italic 300 clamp(48px,8vh,72px) Fraunces, serif }
+.topo h1 { font-size:clamp(40px,6.4vh,58px); overflow-wrap:anywhere }
+.topo p { margin:2px 0 10px; color:var(--apagado) }
+.topo > .leve { margin-left:auto; align-self:flex-start }
+.numeros { display:flex; gap:28px }
+.numeros b { font:300 26px Fraunces, serif; color:var(--tom); margin-right:6px; font-variant-numeric:tabular-nums }
+.numeros span { color:var(--apagado); font-size:14px }
+.perfil .cartoes { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin:0; min-height:0 }
+.perfil .cartao { min-height:0; overflow:auto; align-items:stretch; gap:4px; padding:clamp(14px,2.4vh,24px) }
+.lin { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:clamp(42px,6.4vh,50px); border-bottom:1px solid #ffffff14; font-size:15px }
+.lin:last-of-type { border:0 }
+.lin > span:last-child:not(.linha) { color:var(--apagado); text-align:right }
+.lin select { min-height:36px; font-size:14px; min-width:130px }
+.lin .leve { margin:0 }
+.quebra { min-width:0; overflow-wrap:anywhere }
+.cor { width:26px; height:26px; border-radius:50%; border:2px solid transparent; background:var(--lavanda) }
+.cor.rosa { background:var(--rosa) }
+.cor[aria-pressed=true] { border-color:var(--texto) }
+.breve { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 22px; border-radius:24px; border:1px dashed #ffc7ec55 }
+.breve small { color:var(--rosa); font-weight:600 }
+.breve span { font-size:14px; color:var(--apagado); background:var(--vidro); border-radius:14px; padding:5px 12px }
+.janela .entrada h2 { flex:1; font-size:28px }
+.editar { display:flex; flex-direction:column; gap:14px; padding:12px }
+.editar label { display:flex; flex-direction:column; gap:6px; font-weight:500 }
+.editar p { margin:0; color:var(--rosa) }
 .arquivo { display:flex; align-items:center; gap:10px; padding:10px }
 .arquivo span { flex:1; min-width:0; display:flex; flex-direction:column }
 .arquivo b { font-weight:500; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
-@media (max-width:1150px) { .ajustes { grid-template-columns:minmax(0, 340px) minmax(0, 1fr); gap:24px; padding-left:40px; padding-right:32px } }
-@media (max-height:760px) { .ajustes { padding-top:28px; padding-bottom:96px } .ajustes .coluna { gap:12px } .arquivo-morto { margin-top:96px; padding:16px } }
+@media (max-height:700px) { .perfil { padding-top:44px; padding-bottom:88px } .breve { padding:8px 18px } .perfil .lin { min-height:38px } }

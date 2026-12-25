@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useMemo, useState, ViewTransition } from 'react'
 import { useMemoria } from './memoria.js'
-import { aprender, limpar, prazo } from './entender.js'
+import { PALPITES, aprender, limpar, prazo } from './entender.js'
 import Hoje from './Hoje.jsx'
 import Mente from './Mente.jsx'
 import Cofre from './Cofre.jsx'
@@ -15,8 +15,13 @@ import Icone from './Icone.jsx'
 const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre'], ['financas', 'financas', 'Finanças'], ['ajustes', 'perfil', 'Perfil e configurações']]
 
 export default function App() {
-  const [db, setDb, erro] = useMemoria()
-  const [tela, setTela] = useState('hoje')
+  const [db, setDb, erro, sincronizado] = useMemoria()
+  // preferências deste navegador
+  const [inicio, setInicio] = useState(() => TELAS.find(t => t[0] === localStorage.getItem('stash-inicio'))?.[0] ?? 'hoje')
+  const [padrao, setPadrao] = useState(() => localStorage.getItem('stash-area') ?? '')
+  const mudarInicio = v => { localStorage.setItem('stash-inicio', v); setInicio(v) }
+  const mudarPadrao = v => { localStorage.setItem('stash-area', v); setPadrao(v) }
+  const [tela, setTela] = useState(inicio)
   const [barra, setBarra] = useState(false)
   const [foco, setFoco] = useState(null)
   const [usuario, setUsuario] = useState(null)
@@ -101,7 +106,15 @@ export default function App() {
       {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} />}
       {tela === 'cofre' && <Cofre itens={ativos} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} />}
-      {tela === 'ajustes' && <Ajustes usuario={usuario} oculto={oculto} alternar={alternar} arquivados={arquivados} restaurar={restaurar} excluir={excluir} />}
+      {tela === 'ajustes' && (
+        <Ajustes
+          usuario={usuario} itens={db.itens} arquivados={arquivados} restaurar={restaurar} excluir={excluir}
+          areas={[...new Set([...ativos.map(i => i.area), ...Object.keys(PALPITES)])]}
+          oculto={oculto} alternar={alternar} telas={TELAS} inicio={inicio} mudarInicio={mudarInicio}
+          padrao={padrao} mudarPadrao={mudarPadrao} sincronizado={sincronizado} erro={erro}
+          copia={() => ({ itens: db.itens.filter(i => !i.apagado), aprendido: db.aprendido, km: db.km })}
+        />
+      )}
       </ViewTransition>
 
       <div role="status">
@@ -127,7 +140,7 @@ export default function App() {
         </nav>
       </div>
 
-      {barra && <Barra db={db} ativos={ativos} guardar={guardar} fechar={() => setBarra(false)} verNaMente={verNaMente} />}
+      {barra && <Barra padrao={padrao} db={db} ativos={ativos} guardar={guardar} fechar={() => setBarra(false)} verNaMente={verNaMente} />}
     </>
   )
 }
