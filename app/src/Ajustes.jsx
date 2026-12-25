@@ -5,9 +5,8 @@ import { confirmar } from './confirmar.js'
 import Janela from './Janela.jsx'
 import { PedirSenha } from './Cofre.jsx'
 import { useFoto } from './avatar.js'
-import { CORES_AREA, corDaArea } from './cores.js'
+import { TEMAS, temaDe } from './cores.js'
 
-const BREVE = ['Lembretes de datas', 'Cofre mais forte', 'Assistente']
 const CORES = [['lavanda', 'Lavanda'], ['rosa', 'Rosa']]
 
 export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei, semSenha, mudarTranca, agenda }) {
@@ -116,11 +115,6 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
         </section>
       </div>
 
-      <section className="breve">
-        <small>EM BREVE</small>
-        {BREVE.map(x => <span key={x}>{x}</span>)}
-      </section>
-
       {janela === 'editar' && (
         <Janela titulo="Editar perfil" fechar={() => setJanela(null)}>
           <form className="editar" onSubmit={editar}>
@@ -138,11 +132,14 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
       {janela === 'cores' && (
         <Janela titulo="Cores das áreas" fechar={() => setJanela(null)}>
           {aviso && <p role="status">{aviso}</p>}
-          {areas.map((a, k) => (
-            <div className="lin" key={a} role="group" aria-label={a}><span>{a}</span>
-              <span className="linha">{CORES_AREA.map(([cor, n]) => <button key={cor} className="amostra" style={{ background: cor }} aria-label={`${n} para ${a}`} aria-pressed={corDaArea(a, k, dados.stash_cores) === cor} onClick={() => salvar({ stash_cores: { ...dados.stash_cores, [a]: cor } })} />)}</span>
-            </div>
-          ))}
+          <div className="temas">
+            {TEMAS.map(t => (
+              <button key={t.id} className="tema" aria-pressed={temaDe(dados.stash_tema).id === t.id} onClick={() => salvar({ stash_tema: t.id })}>
+                {t.nome}
+                <span>{t.cores.map(c => <i key={c} style={{ background: c }} />)}</span>
+              </button>
+            ))}
+          </div>
         </Janela>
       )}
 

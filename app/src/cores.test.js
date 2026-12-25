@@ -2,8 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { corDaArea } from './cores.js'
 
-test('cor da área: a escolhida, senão o rodízio; valor estranho é ignorado', () => {
-  assert.equal(corDaArea('Moto', 0, { Moto: '#ff9fd6' }), '#ff9fd6')
+test('cor da área segue o tema em rodízio; sem tema ou com tema estranho, o do Stash', () => {
+  assert.equal(corDaArea('Moto', 0, 'vivo'), '#ff6b6b')
+  assert.equal(corDaArea('Moto', 5, 'vivo'), '#ff6b6b')
   assert.equal(corDaArea('Moto', 5, undefined), '#ffc7ec')
-  assert.equal(corDaArea('Moto', 0, { Moto: 'red' }), '#c9d4ff')
+  assert.equal(corDaArea('Moto', 0, 'outro'), '#c9d4ff')
 })

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { PALPITES, entender, porExtenso, quando, semAcento } from './entender.js'
 import Icone from './Icone.jsx'
+import { ePergunta, responder } from './assistente.js'
 
 const Fala = window.SpeechRecognition || window.webkitSpeechRecognition
 
-export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, verNaMente }) {
+export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, verNaMente, agenda, assuntos, verDados }) {
   const [texto, setTexto] = useState(inicial)
   // o que veio de outro app já mostra as áreas para escolher com um toque
   const [duvida, setDuvida] = useState(() => inicial ? entender(inicial, db.aprendido) : null)
@@ -26,6 +27,8 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
     ? ativos.filter(i => semAcento(i.texto).includes(semAcento(t))).slice(0, 3)
     : ativos.slice(-3).reverse()
 
+  const resposta = t ? responder(t, { ativos, agenda, assuntos }) : null
+
   function concluir(area, palpite, ensinar) {
     const id = guardar(t, area, palpite, ensinar, semData)
     setFeito({ id, area, nova: !ativos.some(i => i.area === area) })
@@ -37,6 +40,10 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
 
   function enviar(e) {
     e.preventDefault()
+    if (!resposta) salvar() // Enter numa pergunta respondida não vira pensamento guardado
+  }
+
+  function salvar() {
     if (!r) return
     if (r.certeza) concluir(r.area)
     else if (!r.area && padrao) concluir(padrao) // sem palpite nenhum, vai para a área padrão escolhida no Perfil
@@ -96,11 +103,28 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
           </div>
         ) : (
           <>
+            {resposta && (
+              <section className="respondido">
+                <small>RESPOSTA · {resposta.rotulo.toUpperCase()}</small>
+                <h2>{resposta.titulo}</h2>
+                {resposta.linhas.map((l, n) => {
+                  const Linha = l.id ? 'button' : 'div'
+                  return (
+                    <Linha key={n} className="achado" onClick={l.id ? () => verNaMente(l.id) : undefined}>
+                      {l.quando && <b className={l.alerta ? 'alerta-data' : ''}>{l.quando}</b>}
+                      <span>{l.texto}</span>
+                    </Linha>
+                  )
+                })}
+                {resposta.dados && <button className="leve" onClick={verDados}>Atualizar o que sei</button>}
+              </section>
+            )}
+            {t && !resposta && ePergunta(t) && <p className="apagado rotulo">SEM RESPOSTA PRONTA · BUSCA NORMAL</p>}
             {t && (
-              <button className="opcao sel" onClick={enviar}>
+              <button className="opcao sel" onClick={salvar}>
                 <Icone nome="mais" />
                 <span>Guardar{r.certeza && <> em <b>{r.area}</b></>}</span>
-                <kbd>Enter</kbd>
+                {!resposta && <kbd>Enter</kbd>}
               </button>
             )}
             {!t && achados.length > 0 && <p className="apagado rotulo">RECENTES</p>}

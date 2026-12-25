@@ -1,5 +1,11 @@
-// cores que uma área pode ter na Mente, todas da família lavanda e rosa do Stash
-export const CORES_AREA = [['#c9d4ff', 'Lavanda'], ['#ffc7ec', 'Rosa'], ['#e4d4ff', 'Lilás'], ['#f4f5f7', 'Branco'], ['#a9b8ff', 'Azul-lavanda'], ['#ff9fd6', 'Rosa forte']]
+// temas prontos para as áreas na Mente; cada área pega a cor seguinte da lista
+export const TEMAS = [
+  { id: 'stash', nome: 'Stash', cores: ['#c9d4ff', '#ffc7ec', '#e4d4ff', '#f4f5f7'] },
+  { id: 'vivo', nome: 'Vivo', cores: ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7'] },
+  { id: 'quente', nome: 'Quente', cores: ['#ff6b6b', '#ffa94d', '#ff9fd6', '#ffd43b', '#ff8787'] },
+  { id: 'frio', nome: 'Frio', cores: ['#4dabf7', '#63e6be', '#a9b8ff', '#3bc9db', '#c9d4ff'] },
+]
 
-// sem escolha (ou com um valor que não é da lista), segue o rodízio das quatro primeiras
-export const corDaArea = (area, k, minhas) => CORES_AREA.some(([c]) => c === minhas?.[area]) ? minhas[area] : CORES_AREA[k % 4][0]
+export const temaDe = id => TEMAS.find(t => t.id === id) ?? TEMAS[0]
+
+export const corDaArea = (area, k, tema) => temaDe(tema).cores[k % temaDe(tema).cores.length]
