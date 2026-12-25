@@ -28,7 +28,7 @@ function montar(antes, itens) {
   return { nos, elos }
 }
 
-export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
+export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados }) {
   const tela = useRef(null)
   const grafo = useRef({ nos: [], elos: [] })
   const focoRef = useRef(foco)
@@ -242,6 +242,12 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar }) {
           <h2>{item.texto}</h2>
           <p className="apagado">{item.prazo ? porExtenso(item.prazo, item.fim) : 'Sem data'}</p>
           <Datas key={item.id} item={item} mudar={mudar} />
+          {ligados(item).length > 0 && (
+            <div className="ligados">
+              <span>Ligado a isto</span>
+              {ligados(item).map(i => <button key={i.id} className="leve" onClick={() => setFoco(i.id)}>{i.texto}</button>)}
+            </div>
+          )}
           {endereco && <p><a href={endereco} target="_blank" rel="noreferrer">Abrir o link</a></p>}
           <div className="linha">
             <button className="item claro" disabled={item.forca >= 3} onClick={() => mudar(item.id, { forca: item.forca + 1, alimentado: Date.now() })}>Alimentar</button>

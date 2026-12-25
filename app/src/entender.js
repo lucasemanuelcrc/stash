@@ -10,7 +10,7 @@ export const PALPITES = {
   Casa: 'casa mercado limpar aluguel',
 }
 const VAZIAS = new Set('para pra com uma uns das dos que sexta sabado domingo segunda terca quarta quinta hoje amanha preciso fazer tenho sobre quando mais novo nova'.split(' '))
-const DIAS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado']
+export const DIAS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado']
 
 export const palavras = t =>
   semAcento(t).replace(/https?:\S+|#\S+/g, ' ').match(/[a-z]{3,}/g)?.filter(p => !VAZIAS.has(p)) ?? []

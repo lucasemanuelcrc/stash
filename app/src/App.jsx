@@ -10,6 +10,9 @@ import { supabase } from './supabase.js'
 import { excluido } from './juntar.js'
 import { useFinancas } from './useFinancas.js'
 import Barra from './Barra.jsx'
+import Sei from './Sei.jsx'
+import { analisar, perguntaDoDia, relacionados } from './assuntos.js'
+import { hoje } from './contas.js'
 import Icone from './Icone.jsx'
 
 const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre'], ['financas', 'financas', 'Finanças'], ['ajustes', 'perfil', 'Perfil e configurações']]
@@ -45,7 +48,7 @@ export default function App() {
     return () => clearTimeout(relogio)
   }, [volta])
 
-  const financas = useFinancas(tela)
+  const financas = useFinancas(tela === 'sei' ? 'hoje' : tela)
   const [oculto, setOculto] = useState(() => localStorage.getItem('stash-oculto') === '1')
   const alternar = () => {
     localStorage.setItem('stash-oculto', oculto ? '0' : '1')
@@ -64,8 +67,11 @@ export default function App() {
   }, [])
 
   // mesma lista enquanto os itens não mudam, para a Mente não remontar o mapa à toa
-  const ativos = useMemo(() => db.itens.filter(i => !i.arquivado), [db.itens])
-  const arquivados = db.itens.filter(i => i.arquivado && !i.apagado)
+  const ativos = useMemo(() => db.itens.filter(i => !i.arquivado && !i.tipo), [db.itens])
+  const arquivados = db.itens.filter(i => i.arquivado && !i.apagado && !i.tipo)
+  // o que o Stash sabe: respostas guardadas como itens à parte (tipo "ficha"), sincronizados como os outros
+  const fichas = db.itens.filter(i => i.tipo === 'ficha' && !i.apagado)
+  const assuntos = analisar({ itens: ativos, fichas, financas: financas.dados, kmAntigo: db.km, hojeISO: hoje() })
   const mudar = (id, campos) => setDb(d => ({ ...d, itens: d.itens.map(i => (i.id === id ? { ...i, ...campos, mudou: Date.now() } : i)) }))
 
   const comVolta = (aviso, id, campos, antes) => {
@@ -74,6 +80,16 @@ export default function App() {
   }
   const arquivar = item => comVolta('Arquivado.', item.id, { arquivado: true }, { arquivado: false })
   const concluirData = item => comVolta('Data marcada como feita.', item.id, { prazo: null, fim: null }, { prazo: item.prazo, fim: item.fim })
+
+  function responder(assunto, campo, dados) {
+    const antes = fichas.filter(f => f.assunto === assunto.id && f.campo === campo.id).at(-1)
+    const dito = dados.valor ?? (dados.nao ? 'não tenho' : 'depois')
+    // nasce arquivada e com texto legível: uma versão antiga do app não a mostra na Mente
+    const ficha = { tipo: 'ficha', assunto: assunto.id, campo: campo.id, valor: null, nao: false, adiado: null, arquivado: true, area: assunto.nome, texto: `${campo.rotulo}: ${dito}`, ...dados }
+    if (antes) return mudar(antes.id, ficha)
+    const agora = Date.now()
+    setDb(d => ({ ...d, itens: [...d.itens, { id: crypto.randomUUID(), criado: agora, mudou: agora, ...ficha }] }))
+  }
 
   const restaurar = item => mudar(item.id, { arquivado: false })
   const excluir = item => {
@@ -107,13 +123,14 @@ export default function App() {
 
       {/* as telas são vizinhas, sem hierarquia: esmaecem, sem deslizar para os lados */}
       <ViewTransition key={tela} enter="entra" exit="sai" default="none">
-      {tela === 'hoje' && <Hoje nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} db={db} ativos={ativos} concluirData={concluirData} setDb={setDb} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
-      {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} />}
+      {tela === 'hoje' && <Hoje nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
+      {tela === 'mente' && <Mente itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} ligados={i => relacionados(i, ativos)} />}
+      {tela === 'sei' && <Sei assuntos={assuntos} responder={responder} esquecer={excluir} arquivar={arquivar} verNaMente={verNaMente} />}
       {tela === 'cofre' && <Cofre itens={ativos} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} />}
       {tela === 'ajustes' && (
         <Ajustes
-          usuario={usuario} itens={db.itens} arquivados={arquivados} restaurar={restaurar} excluir={excluir}
+          usuario={usuario} itens={db.itens.filter(i => !i.tipo)} abrirSei={() => ir('sei')} arquivados={arquivados} restaurar={restaurar} excluir={excluir}
           areas={[...new Set([...ativos.map(i => i.area), ...Object.keys(PALPITES)])]}
           oculto={oculto} alternar={alternar} telas={TELAS} inicio={inicio} mudarInicio={mudarInicio}
           padrao={padrao} mudarPadrao={mudarPadrao} sincronizado={sincronizado} erro={erro}

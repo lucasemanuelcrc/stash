@@ -22,7 +22,7 @@ function Janela({ titulo, fechar, children }) {
   )
 }
 
-export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia }) {
+export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei }) {
   const [janela, setJanela] = useState(null)
   const [aviso, setAviso] = useState('')
   const dados = usuario?.user_metadata ?? {}
@@ -94,6 +94,7 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
         <section className="cartao">
           <small>SEUS DADOS</small>
           <div className="lin"><span>Cópia dos pensamentos</span><button className="leve" onClick={baixar}>Baixar</button></div>
+          <div className="lin"><span>O que sei de você</span><button className="leve" onClick={abrirSei}>Ver</button></div>
           <div className="lin"><span>Arquivados</span><button className="leve" onClick={() => setJanela('arquivados')}>Ver {arquivados.length}</button></div>
           <div className="lin"><span>Guardado em</span><span>{usuario ? 'nuvem e navegador' : 'só neste navegador'}</span></div>
         </section>
