@@ -17,6 +17,7 @@ import Sei from './Sei.jsx'
 import { analisar, perguntaDoDia, relacionados } from './assuntos.js'
 import { hoje } from './contas.js'
 import Icone from './Icone.jsx'
+import { useVoltar } from './voltar.js'
 
 const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre'], ['financas', 'financas', 'Finanças'], ['ajustes', 'perfil', 'Perfil e configurações']]
 
@@ -51,6 +52,7 @@ export default function App() {
   const agenda = useAgenda(usuario)
   // só mudança dentro de startTransition anima
   const ir = id => startTransition(() => setTela(id))
+  useVoltar(tela !== inicio, () => ir(inicio)) // o voltar do aparelho leva à tela inicial
 
   // Arquivar e Feito agem na hora, com 10 s para desfazer
   const [volta, setVolta] = useState(null)

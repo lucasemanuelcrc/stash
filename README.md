@@ -10,11 +10,13 @@ Não usa inteligência artificial: tudo é feito por regras, no próprio aparelh
 |---|---|
 | **Hoje** | A semana, o que ficou esquecido, um aviso e no máximo uma pergunta por dia |
 | **Mente** | Mapa vivo dos pensamentos, por área, com o que está ligado a cada um |
-| **Cofre** | Fotos e documentos, trancados atrás da sua senha |
+| **Cofre** | Fotos, documentos e arquivos .zip ou .rar (até 10 MB cada), em pastas, com aviso de validade e senha opcional |
 | **Finanças** | Leitura do [Wallet](https://github.com/lucasemanuelcrc/wallet): quanto ainda dá para gastar, o que vem e o que já foi pago |
 | **O que sei de você** | Tudo o que ele aprendeu, para corrigir ou apagar |
 
 - **Barra única** (`Ctrl K`) para guardar e buscar, com ditado por voz onde o navegador permite.
+- **Google Agenda** (se você conectar): mostra seus eventos e tarefas, e cria eventos a partir do que você escrever.
+- **Perguntas na barra**: responde sobre datas, contas, compras e a moto com o que você já guardou.
 - **Datas em português**: "amanhã", "segunda que vem", "15 de janeiro", intervalos.
 - **Assuntos**: moto, carro, faculdade, trabalho, compras, contas, saúde, casa e viagem.
 - **Previsão da troca de óleo** pelo ritmo das leituras de quilometragem.
@@ -79,6 +81,7 @@ supabase/migrations/  tabelas, permissões e bucket
 ## Limites conhecidos
 
 - Reconhece palavras previstas, então pode errar o assunto de uma frase.
+- O Cofre depende de internet: os arquivos ficam só no Supabase.
 - Não envia notificações: os avisos aparecem quando o app é aberto.
 
 ## Licença

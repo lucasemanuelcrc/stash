@@ -49,9 +49,9 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
     if (!copia) return setAviso('Esse arquivo não é uma cópia do Stash.')
     const voltam = quantosVoltam(atual.itens, copia).length
     if (!voltam) return setAviso('Nada a trazer: tudo que está na cópia já está aqui.')
-    if (!(await confirmar('Trazer de volta?', `${voltam} registro(s) que sumiram ou foram excluídos vão voltar. O que você tem hoje não muda.`, 'Trazer', '<path d="M4 12a8 8 0 1 0 3-6M4 4v5h5"/>'))) return
+    if (!(await confirmar('Trazer de volta?', `${voltam === 1 ? '1 registro que sumiu ou foi excluído vai voltar' : `${voltam} registros que sumiram ou foram excluídos vão voltar`}. O que você tem hoje não muda.`, 'Trazer', '<path d="M4 12a8 8 0 1 0 3-6M4 4v5h5"/>'))) return
     recuperar(copia)
-    setAviso(`${voltam} registro(s) de volta.`)
+    setAviso(`${voltam} ${voltam === 1 ? 'registro' : 'registros'} de volta.`)
   }
 
   const apagar = async i => (await confirmar('Excluir de vez?', `“${i.texto.slice(0, 120)}” será apagado. Não dá para desfazer.`, 'Excluir')) && excluir(i)

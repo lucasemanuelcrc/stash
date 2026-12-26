@@ -5,6 +5,7 @@ import { MODELOS, ehComprovante, pastasDoCofre, textoValidade } from './contas.j
 import { semAcento } from './entender.js'
 import Icone from './Icone.jsx'
 import Janela from './Janela.jsx'
+import { useVoltar } from './voltar.js'
 import { Guardar, useDocs, useMiniaturas } from './Arquivos.jsx'
 
 const ok = ({ data, error }) => {
@@ -55,6 +56,7 @@ function Trancado({ abrir }) {
   )
 }
 
+const quantos = n => `${n} ${n === 1 ? 'arquivo' : 'arquivos'}`
 const dia = data => new Date(`${data}T12:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
 
 function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [], validades, validar }) {
@@ -64,6 +66,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
   const [janela, setJanela] = useState(null) // 'guardar' | 'pastas' | o documento da validade
   const [menu, setMenu] = useState(null) // o arquivo com o ⋯ aberto
   const [aviso, setAviso] = useState('')
+  useVoltar(pasta !== null, () => setPasta(null))
 
   // comprovantes ficam em Finanças
   const ligados = new Set(Object.values(porConta))
@@ -97,7 +100,9 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
     }
   }
 
-  const escolher = fazer => () => { setMenu(null); fazer() }
+  // o foco volta ao ⋯ do arquivo, para quem usa o teclado não se perder
+  const fecharMenu = e => { e.currentTarget.closest('li').querySelector('.mais').focus(); setMenu(null) }
+  const escolher = fazer => e => { fecharMenu(e); fazer() }
 
   return (
     <main className="cofre">
@@ -120,7 +125,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
       </div>
       <header>
         <h1>{pasta ?? 'Cofre'}</h1>
-        {pasta && <small className="apagado">{meus.filter(d => d.area === pasta).length} arquivo(s)</small>}
+        {pasta && <small className="apagado">{quantos(meus.filter(d => d.area === pasta).length)}</small>}
       </header>
       {erro && <p role="alert">{erro}</p>}
       <div className="miolo">
@@ -131,7 +136,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
                 <button onClick={() => { setBusca(null); setPasta(p) }}>
                   <Icone nome="pasta" />
                   <b>{p}</b>
-                  <small className="apagado">{meus.filter(d => d.area === p).length} arquivo(s)</small>
+                  <small className="apagado">{quantos(meus.filter(d => d.area === p).length)}</small>
                 </button>
               </li>
             ))}
@@ -145,7 +150,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
             const ate = validades.find(v => v.doc === d.id)?.ate
             const validade = ate && textoValidade(ate)
             return (
-              <li key={d.id} onKeyDown={e => e.key === 'Escape' && setMenu(null)}>
+              <li key={d.id} onKeyDown={e => e.key === 'Escape' && menu === d.id && fecharMenu(e)}>
                 <button className="mini" onClick={() => abrir(d)} aria-label={'Abrir ' + d.titulo}>
                   {m?.url ? <img src={m.url} alt="" loading="lazy" /> : <Icone nome="cofre" />}
                   {m && <em>{m.rotulo}</em>}
@@ -153,7 +158,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
                 <button className="mais" onClick={() => setMenu(menu === d.id ? null : d.id)} aria-label={'Opções de ' + d.titulo} aria-expanded={menu === d.id}>⋯</button>
                 {menu === d.id && (
                   <>
-                    <button className="veu" onClick={() => setMenu(null)} aria-label="Fechar opções" tabIndex={-1} />
+                    <button className="veu" onClick={fecharMenu} aria-label="Fechar opções" tabIndex={-1} />
                     <div className="opcoes">
                       <button autoFocus onClick={escolher(() => abrir(d))}>Abrir</button>
                       <button onClick={escolher(() => abrir(d, true))}>Baixar</button>

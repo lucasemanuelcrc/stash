@@ -1,5 +1,5 @@
 /* Visual fechado: grafite com lavanda e rosa, vidro e formas orgânicas. */
-:root { --fundo:#0b0c0e; --texto:#f4f5f7; --apagado:#8e949e; --lavanda:#c9d4ff; --rosa:#ffc7ec; --borda:#ffffff24; --vidro:#ffffff0a; --painel:#15171cf0 }
+:root { color-scheme:dark; --fundo:#0b0c0e; --texto:#f4f5f7; --apagado:#8e949e; --lavanda:#c9d4ff; --rosa:#ffc7ec; --borda:#ffffff24; --vidro:#ffffff0a; --painel:#15171cf0 }
 * { box-sizing:border-box }
 body { margin:0; min-height:100vh; background:var(--fundo); color:var(--texto); font:16px/1.4 Figtree, system-ui, sans-serif }
 h1, h2, h3, .serif { font-family:Fraunces, Georgia, serif; font-weight:300; margin:0 }
