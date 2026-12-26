@@ -372,7 +372,8 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 .cofre > header { display:flex; align-items:baseline; gap:12px }
 .cofre h1 { font-size:clamp(40px,6vh,58px); overflow-wrap:anywhere }
 .miolo h2 { margin:22px 0 10px; font:600 11px Figtree; letter-spacing:.14em; text-transform:uppercase; color:var(--apagado) }
-.miolo { flex:1; min-height:0; overflow:auto; padding:2px }
+/* a folga deixa o item subir no hover sem ser cortado; a margem negativa mantém o alinhamento */
+.miolo { flex:1; min-height:0; overflow:auto; padding:8px; margin:-8px }
 .pastas { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px }
 .pastas button { width:100%; height:100%; display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:14px; text-align:left; border-radius:18px; border:1px solid var(--borda); background:var(--vidro); overflow-wrap:anywhere }
 .pastas button:hover { border-color:var(--lavanda) }
