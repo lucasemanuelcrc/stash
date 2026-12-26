@@ -74,7 +74,6 @@ app/                  aplicativo (React + Vite)
   src/                telas, regras e testes
   public/             manifesto e service worker
 supabase/migrations/  tabelas, permissões e bucket
-prototipos/           estudos visuais
 ```
 
 ## Limites conhecidos
