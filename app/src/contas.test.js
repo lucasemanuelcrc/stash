@@ -89,3 +89,14 @@ test('validade de documento: avisa a partir de 30 dias', () => {
   assert.equal(textoValidade(dia(30), hoje).alerta, true)
   assert.equal(textoValidade(dia(31), hoje).alerta, false)
 })
+
+test('pastas do cofre: só os modelos se escondem, e sempre sobra uma', () => {
+  assert.deepEqual(pastasDoCofre(['Viagem'], [{ area: 'Casa' }], ['Saúde', 'Casa', 'Viagem']), ['Pessoal', 'Moto', 'Estudo', 'Viagem'])
+  assert.deepEqual(pastasDoCofre([], [], ['Pessoal', 'Moto', 'Saúde', 'Estudo', 'Casa']), ['Pessoal'])
+})
+
+test('zip e rar entram pelo fim do nome, seja qual for o tipo que o navegador informa', () => {
+  assert.equal(problemaNoDocumento('', { name: 'backup.RAR', type: '', size: 1 }), null)
+  assert.equal(problemaNoDocumento('', { name: 'fotos.zip', type: 'application/x-zip-compressed', size: 1 }), null)
+  assert.equal(problemaNoDocumento('', { name: 'programa.exe', type: 'application/x-msdownload', size: 1 })[0], 'arquivo')
+})

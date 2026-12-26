@@ -84,11 +84,15 @@ export function lerValor(texto) {
   return m ? Number(m[1].replaceAll('.', '')) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : null
 }
 
-const TIPOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+const TIPOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'application/zip', 'application/vnd.rar']
+// o navegador dá vários nomes (ou nenhum) para compactados: vale o fim do nome do arquivo
+const COMPACTADOS = { zip: 'application/zip', rar: 'application/vnd.rar' }
+export const tipoDoArquivo = a => COMPACTADOS[a.name?.split('.').pop().toLowerCase()] ?? a.type
 // devolve [campo, mensagem] do primeiro problema do formulário do cofre, ou null
 export function problemaNoDocumento(valor, arquivo) {
+  const tipo = tipoDoArquivo(arquivo)
   if (valor && lerValor(valor) === null) return ['valor', 'Não entendi o valor. Escreva como 1.234,56.']
-  if (!TIPOS.includes(arquivo.type)) return ['arquivo', 'Esse tipo de arquivo não entra. Escolha PDF, JPG, PNG ou WEBP.']
+  if (!TIPOS.includes(tipo)) return ['arquivo', 'Esse tipo de arquivo não entra. Escolha PDF, JPG, PNG, WEBP, ZIP ou RAR.']
   if (arquivo.size > 10 * 1024 * 1024) return ['arquivo', 'O arquivo passa de 10 MB. Escolha um menor.']
   return null
 }
@@ -139,7 +143,14 @@ export function pagas(f, data) {
 // comprovante: tipo Pix (avulso ou anexado) ou qualquer arquivo ligado a uma conta paga
 export const ehComprovante = (doc, ligados) => doc.tipo === 'Pix' || ligados.has(doc.id)
 
-export const pastasDoCofre = (minhas, docs) => [...new Set(['Pessoal', 'Moto', 'Saúde', 'Estudo', 'Casa', ...(minhas ?? []), ...docs.map(d => d.area)])]
+export const MODELOS = ['Pessoal', 'Moto', 'Saúde', 'Estudo', 'Casa']
+
+// só os modelos podem ser ocultados; o arquivo de uma pasta oculta continua em Tudo
+export function pastasDoCofre(minhas, docs, ocultas = []) {
+  const escondida = p => MODELOS.includes(p) && ocultas.includes(p) && !minhas?.includes(p)
+  const pastas = [...new Set([...MODELOS, ...(minhas ?? []), ...docs.map(d => d.area)])].filter(p => !escondida(p))
+  return pastas.length ? pastas : [MODELOS[0]] // sempre sobra onde guardar
+}
 
 // sem nome digitado vale o do arquivo; nome digitado para vários ganha número
 export function nomeDoDocumento(digitado, arquivo, i, total) {

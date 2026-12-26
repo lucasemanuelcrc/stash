@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from './supabase.js'
 import { Captcha, captcha } from './Entrar.jsx'
-import { ehComprovante, pastasDoCofre, textoValidade } from './contas.js'
+import { MODELOS, ehComprovante, pastasDoCofre, textoValidade } from './contas.js'
 import { semAcento } from './entender.js'
 import Icone from './Icone.jsx'
 import Janela from './Janela.jsx'
@@ -55,7 +55,7 @@ function Trancado({ abrir }) {
   )
 }
 
-function Aberto({ trancar, porConta, desligar, minhasPastas, validades, validar }) {
+function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [], validades, validar }) {
   const { docs, erro, guardar, abrir, apagar } = useDocs(desligar)
   const [pasta, setPasta] = useState('Tudo')
   const [busca, setBusca] = useState('')
@@ -66,7 +66,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, validades, validar 
   const ligados = new Set(Object.values(porConta))
   const meus = (docs ?? []).filter(d => !ehComprovante(d, ligados))
   const miniaturas = useMiniaturas(docs)
-  const pastas = pastasDoCofre(minhasPastas, meus)
+  const pastas = pastasDoCofre(minhasPastas, meus, pastasOcultas)
   const procurado = semAcento(busca.trim())
   const lista = meus.filter(d => (pasta === 'Tudo' || d.area === pasta) && semAcento(d.titulo + ' ' + d.area).includes(procurado))
 
@@ -83,6 +83,17 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, validades, validar 
     }
   }
 
+  async function alternarModelo(nome) {
+    setAviso('')
+    const ocultas = pastasOcultas.includes(nome) ? pastasOcultas.filter(p => p !== nome) : [...pastasOcultas, nome]
+    try {
+      ok(await supabase.auth.updateUser({ data: { stash_pastas_ocultas: ocultas } }))
+      if (ocultas.includes(pasta)) setPasta('Tudo')
+    } catch {
+      setAviso('Não consegui salvar. Verifique a conexão.')
+    }
+  }
+
   return (
     <main className="cofre">
       <header>
@@ -94,6 +105,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, validades, validar 
       <div className="linha filtros" role="group" aria-label="Pastas">
         {['Tudo', ...pastas].map(x => <button key={x} className={'item ' + (x === pasta ? 'claro' : 'sel')} aria-pressed={x === pasta} onClick={() => setPasta(x)}>{x}</button>)}
         <button className="item sel" onClick={() => { setAviso(''); setJanela('pasta') }}>+ Pasta</button>
+        <button className="item sel" onClick={() => { setAviso(''); setJanela('modelos') }}>Ocultar pastas</button>
       </div>
       {erro && <p role="alert">{erro}</p>}
       {docs && !lista.length && <p className="apagado">{procurado ? 'Nada com esse nome.' : 'Nada guardado aqui ainda.'}</p>}
@@ -106,7 +118,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, validades, validar 
             <li key={d.id}>
               <button className="mini" onClick={() => abrir(d)} aria-label={'Abrir ' + d.titulo}>
                 {m?.url ? <img src={m.url} alt="" loading="lazy" /> : <Icone nome="cofre" />}
-                {m && <em>{m.pdf ? 'PDF' : 'FOTO'}</em>}
+                {m && <em>{m.rotulo}</em>}
               </button>
               <b>{d.titulo}</b>
               <small className="apagado">{d.area}</small>
@@ -132,6 +144,15 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, validades, validar 
             <button className="item claro">Salvar</button>
             {validades.some(v => v.doc === janela.id) && <button type="button" className="item sel" onClick={() => { validar(janela, null); setJanela(null) }}>Tirar validade</button>}
           </form>
+        </Janela>
+      )}
+      {janela === 'modelos' && (
+        <Janela titulo="Pastas modelo" fechar={() => setJanela(null)}>
+          <p className="apagado">Toque para ocultar ou mostrar. Nenhum arquivo é apagado: o que estiver numa pasta oculta continua em Tudo.</p>
+          <div className="linha" role="group" aria-label="Pastas modelo">
+            {MODELOS.map(m => <button key={m} className={'item ' + (pastasOcultas.includes(m) ? 'sel' : 'claro')} aria-pressed={!pastasOcultas.includes(m)} onClick={() => alternarModelo(m)}>{m}{pastasOcultas.includes(m) && ' · oculta'}</button>)}
+          </div>
+          {aviso && <p role="alert">{aviso}</p>}
         </Janela>
       )}
       {janela === 'pasta' && (

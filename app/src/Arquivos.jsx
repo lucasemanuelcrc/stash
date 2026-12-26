@@ -1,7 +1,7 @@
 // Arquivos do Cofre e comprovantes das Finanças: a mesma tabela e a mesma pasta privada.
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
-import { hoje, lerValor, nomeDoDocumento, problemaNoDocumento } from './contas.js'
+import { hoje, lerValor, nomeDoDocumento, problemaNoDocumento, tipoDoArquivo } from './contas.js'
 import { reduzir } from './foto.js'
 import { confirmar } from './confirmar.js'
 
@@ -9,6 +9,12 @@ const PASTA = 'stash-cofre'
 const ok = ({ data, error }) => {
   if (error) throw error
   return data
+}
+
+// zip e rar guardam a extensão no nome, para o arquivo baixado abrir
+const comExtensao = (titulo, original) => {
+  const fim = original.match(/\.(zip|rar)$/i)?.[0].toLowerCase()
+  return fim && !titulo.toLowerCase().endsWith(fim) ? titulo + fim : titulo
 }
 
 export function useDocs(desligar) {
@@ -27,7 +33,8 @@ export function useDocs(desligar) {
 
   // confere todos antes de enviar o primeiro; devolve os ids guardados
   async function guardar(escolhidos, { nome, pasta, tipo, valor, data }) {
-    const arquivos = await Promise.all(escolhidos.map(reduzir))
+    // o envio usa o tipo que está no próprio arquivo, então o compactado é refeito com o tipo certo
+    const arquivos = (await Promise.all(escolhidos.map(reduzir))).map(a => (tipoDoArquivo(a) === a.type ? a : new File([a], a.name, { type: tipoDoArquivo(a) })))
     for (const a of arquivos) {
       const problema = problemaNoDocumento(valor, a)
       if (problema) throw Object.assign(new Error(problema[1]), { aviso: problema[1] })
@@ -39,7 +46,7 @@ export function useDocs(desligar) {
         const id = crypto.randomUUID()
         const caminho = `${user.id}/${id}`
         ok(await supabase.storage.from(PASTA).upload(caminho, arquivo, { contentType: arquivo.type }))
-        const { error } = await supabase.from('stash_docs').insert({ id, titulo: nomeDoDocumento(nome, escolhidos[i].name, i, arquivos.length), tipo, area: pasta, data: data || hoje(), valor_cents: valor ? lerValor(valor) : null, caminho })
+        const { error } = await supabase.from('stash_docs').insert({ id, titulo: comExtensao(nomeDoDocumento(nome, escolhidos[i].name, i, arquivos.length), escolhidos[i].name), tipo, area: pasta, data: data || hoje(), valor_cents: valor ? lerValor(valor) : null, caminho })
         if (error) {
           await supabase.storage.from(PASTA).remove([caminho]) // não deixa arquivo solto
           throw error
@@ -97,7 +104,7 @@ export function useMiniaturas(docs) {
       const fotos = docs.map(d => d.caminho).filter(c => tipos.get(c)?.startsWith('image/'))
       const links = fotos.length ? ok(await supabase.storage.from(PASTA).createSignedUrls(fotos, 600)) : []
       const urls = new Map(links.map(l => [l.path, l.signedUrl]))
-      if (!saiu) setMapa(Object.fromEntries(docs.map(d => [d.id, { url: urls.get(d.caminho), pdf: tipos.get(d.caminho) === 'application/pdf' }])))
+      if (!saiu) setMapa(Object.fromEntries(docs.map(d => [d.id, { url: urls.get(d.caminho), rotulo: { 'application/pdf': 'PDF', 'application/zip': 'ZIP', 'application/vnd.rar': 'RAR' }[tipos.get(d.caminho)] ?? 'FOTO' }])))
     })().catch(() => {}) // sem miniatura, fica o desenho de folha
     return () => { saiu = true }
   }, [docs])
@@ -137,7 +144,7 @@ export function Guardar({ pastas, pasta, nome = '', valor, data, comprovante, en
 
   return (
     <form className="editar" onSubmit={guardar}>
-      <label>{comprovante ? 'Arquivo' : 'Arquivos'}<input ref={arquivo} type="file" required multiple={!comprovante} accept="application/pdf,image/jpeg,image/png,image/webp" /></label>
+      <label>{comprovante ? 'Arquivo' : 'Arquivos'}<input ref={arquivo} type="file" required multiple={!comprovante} accept={'application/pdf,image/jpeg,image/png,image/webp' + (comprovante ? '' : ',.zip,.rar')} /></label>
       <button type="button" className="leve so-celular" onClick={() => camera.current.click()}>Fotografar</button>
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={fotografada} />
       <label>Nome (opcional)<input name="nome" maxLength={120} defaultValue={nome} placeholder={comprovante ? 'Pix da oficina' : 'Se vazio, usa o nome do arquivo'} /></label>

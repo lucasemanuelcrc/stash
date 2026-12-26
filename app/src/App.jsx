@@ -170,7 +170,7 @@ export default function App() {
       {tela === 'hoje' && <Hoje validades={validades} agenda={agenda} semSenha={semSenha} nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente ocultar={agenda.ocultar} daAgenda={paraMente(agenda.itens ?? [], Date.now(), t => entender(t, db.aprendido).area)} cores={usuario?.user_metadata.stash_tema} itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} excluir={excluir} ligados={i => relacionados(i, ativos)} />}
       {tela === 'sei' && <Sei assuntos={assuntos} responder={responder} esquecer={excluir} arquivar={arquivar} verNaMente={verNaMente} />}
-      {tela === 'cofre' && <Cofre semSenha={semSenha} minhasPastas={usuario?.user_metadata.stash_pastas} porConta={porConta} desligar={desligar} validades={validades} validar={validar} />}
+      {tela === 'cofre' && <Cofre semSenha={semSenha} minhasPastas={usuario?.user_metadata.stash_pastas} pastasOcultas={usuario?.user_metadata.stash_pastas_ocultas} porConta={porConta} desligar={desligar} validades={validades} validar={validar} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} porConta={porConta} ligar={ligar} desligar={desligar} semSenha={semSenha} />}
       {tela === 'ajustes' && (
         <Ajustes
