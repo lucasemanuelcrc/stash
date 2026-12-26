@@ -35,12 +35,29 @@
     }
   ],
   "share_target": {
-    "action": "/",
-    "method": "GET",
+    "action": "/compartilhar",
+    "method": "POST",
+    "enctype": "multipart/form-data",
     "params": {
       "title": "titulo",
       "text": "texto",
-      "url": "url"
+      "url": "url",
+      "files": [
+        {
+          "name": "arquivo",
+          "accept": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "application/zip",
+            "application/vnd.rar",
+            ".pdf",
+            ".zip",
+            ".rar"
+          ]
+        }
+      ]
     }
   }
 }

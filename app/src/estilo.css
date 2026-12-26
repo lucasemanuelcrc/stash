@@ -418,3 +418,4 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 .esqueleto.linha-curta { width:45% }
 @keyframes brilho { from { background-position:100% 0 } to { background-position:0 0 } }
 .miolo [role=status] { margin-top:22px }
+.janela .destino { padding:12px 12px 0 }

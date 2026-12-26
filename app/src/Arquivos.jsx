@@ -112,19 +112,23 @@ export function useMiniaturas(docs) {
 }
 
 // formulário de guardar: no Cofre pede pasta e aceita vários; nas Finanças pede valor e data
-export function Guardar({ pastas, pasta, nome = '', valor, data, comprovante, enviar }) {
+export function Guardar({ pastas, pasta, nome = '', valor, data, comprovante, iniciais, enviar }) {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const arquivo = useRef(null)
   const camera = useRef(null)
 
-  // a foto entra no mesmo campo de arquivo do formulário
+  // foto tirada ou arquivo compartilhado entram no mesmo campo de arquivo do formulário
+  function colocar(arquivos) {
+    const caixa = new DataTransfer()
+    for (const a of arquivos) caixa.items.add(a)
+    arquivo.current.files = caixa.files
+  }
+  useEffect(() => { if (iniciais) colocar(iniciais) }, [iniciais])
   function fotografada(e) {
     const [foto] = e.target.files
     if (!foto) return
-    const caixa = new DataTransfer()
-    caixa.items.add(foto)
-    arquivo.current.files = caixa.files
+    colocar([foto])
     e.target.value = ''
     setErro('')
   }

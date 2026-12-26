@@ -15,9 +15,11 @@ import { paraMente } from './agenda.js'
 import Barra from './Barra.jsx'
 import Sei from './Sei.jsx'
 import { analisar, perguntaDoDia, relacionados } from './assuntos.js'
-import { hoje } from './contas.js'
+import { hoje, pastasDoCofre } from './contas.js'
 import Icone from './Icone.jsx'
 import { useVoltar } from './voltar.js'
+import Recebido from './Recebido.jsx'
+import { lerRecebidos } from './recebido.js'
 
 const TELAS = [['hoje', 'casa', 'Hoje'], ['mente', 'mente', 'Mente'], ['cofre', 'cofre', 'Cofre'], ['financas', 'financas', 'Finanças'], ['ajustes', 'perfil', 'Perfil e configurações']]
 
@@ -34,6 +36,9 @@ export default function App() {
   useEffect(() => {
     if (location.search) history.replaceState(null, '', location.pathname)
   }, [])
+  // arquivos vindos do "Compartilhar" do Android, esperando o destino
+  const [anexos, setAnexos] = useState([])
+  useEffect(() => { lerRecebidos().then(setAnexos).catch(() => {}) }, [])
   const [foco, setFoco] = useState(null)
   // a tranca do cofre é desligada só neste navegador, e só para a conta que desligou
   const [livre, setLivre] = useState(() => localStorage.getItem('stash-cofre-livre'))
@@ -185,6 +190,8 @@ export default function App() {
         />
       )}
       </ViewTransition>
+
+      {supabase && anexos.length > 0 && <Recebido arquivos={anexos} pastas={pastasDoCofre(usuario?.user_metadata.stash_pastas, [], usuario?.user_metadata.stash_pastas_ocultas)} desligar={desligar} pronto={() => setAnexos([])} />}
 
       <div role="status">
         {volta && (

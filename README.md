@@ -20,7 +20,7 @@ Não usa inteligência artificial: tudo é feito por regras, no próprio aparelh
 - **Datas em português**: "amanhã", "segunda que vem", "15 de janeiro", intervalos.
 - **Assuntos**: moto, carro, faculdade, trabalho, compras, contas, saúde, casa e viagem.
 - **Previsão da troca de óleo** pelo ritmo das leituras de quilometragem.
-- **Instalável** como aplicativo (PWA), recebendo textos e links pelo "Compartilhar" do Android.
+- **Instalável** como aplicativo (PWA), recebendo textos, links e arquivos (como um comprovante) pelo "Compartilhar" do Android.
 
 ## Tecnologia
 
