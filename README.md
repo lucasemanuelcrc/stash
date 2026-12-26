@@ -1,5 +1,7 @@
 # Stash
 
+Um produto **Prumo**, um ecossistema para o dia a dia. Faz par com o [Wallet](https://wallet-phi-ivory.vercel.app).
+
 **Uma segunda mente pessoal.** Guarde o que passar pela cabeça em uma frase; o Stash separa por assunto, entende datas e devolve na hora certa. Funciona no computador e no celular.
 
 Não usa inteligência artificial: tudo é feito por regras, no próprio aparelho.

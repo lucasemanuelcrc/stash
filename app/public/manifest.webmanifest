@@ -1,6 +1,7 @@
 {
   "name": "Stash",
   "short_name": "Stash",
+  "description": "Stash, sua segunda mente. Um produto Prumo.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

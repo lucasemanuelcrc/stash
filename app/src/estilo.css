@@ -443,3 +443,13 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
   .porta-login h2, .porta-texto h1 { font-size:30px }
   .porta-texto > p { margin:8px 0 16px; font-size:16px }
 }
+
+/* Prumo, a marca-mãe: só assina, em Fraunces itálico leve */
+.prumo { font:italic 300 1.15em Fraunces, Georgia, serif }
+.assina { grid-column:1 / -1; margin:0; text-align:center; font-size:14px; color:var(--apagado) }
+.assina .prumo { color:var(--texto) }
+.sobre { padding:4px 24px 24px }
+.sobre p { margin:8px 0 0 }
+.sobre section { margin-top:12px; padding:14px 16px; border:1px solid var(--borda); border-radius:22px; background:var(--vidro) }
+.sobre h3 { font-size:22px }
+@media (max-width:760px) { .assina { order:1 } }

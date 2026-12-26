@@ -127,9 +127,25 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
               <div className="lin"><span>Sessão neste navegador</span><button className="leve" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sair</button></div>
             </>
           ) : <p className="apagado">Sem login neste navegador.</p>}
+          <div className="lin"><span>Um produto <span className="prumo">Prumo</span></span><button className="leve" aria-label="Sobre a Prumo" onClick={() => setJanela('prumo')}>Sobre</button></div>
           {!janela && <p role="status">{aviso}</p>}
         </section>
       </div>
+
+      {janela === 'prumo' && (
+        <Janela titulo="Sobre a Prumo" fechar={() => setJanela(null)}>
+          <div className="sobre">
+            <p>Um ecossistema para o dia a dia.</p>
+            <p className="apagado">Prumo é o que mantém as coisas alinhadas, no lugar certo.</p>
+            <p>Hoje são dois sistemas, com a mesma conta:</p>
+            <section><h3>Stash</h3><p className="apagado">Segunda mente: guarda o que você não quer esquecer.</p><p>Você está aqui.</p></section>
+            <section>
+              <h3>Wallet</h3><p className="apagado">Finanças pessoais: contas, cartões e planejamento.</p>
+              {import.meta.env.VITE_WALLET_URL && <p><a href={import.meta.env.VITE_WALLET_URL} target="_blank" rel="noreferrer">Abrir o Wallet</a></p>}
+            </section>
+          </div>
+        </Janela>
+      )}
 
       {janela === 'editar' && (
         <Janela titulo="Editar perfil" fechar={() => setJanela(null)}>

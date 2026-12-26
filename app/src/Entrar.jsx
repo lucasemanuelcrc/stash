@@ -74,7 +74,7 @@ function Formulario() {
       </section>
       <section className="porta-login">
         <h2>Que bom te ver.</h2>
-        <p>Entre com a mesma conta do Wallet.</p>
+        <p>Uma conta só para o Stash e o Wallet.</p>
         <form className="entrar painel" onSubmit={entrar}>
           <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
           <label>Senha<input name="senha" type="password" required autoComplete="current-password" /></label>
@@ -83,6 +83,7 @@ function Formulario() {
           <button className="item claro" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
         </form>
       </section>
+      <p className="assina">Um produto <span className="prumo">Prumo</span></p>
     </main>
   )
 }
