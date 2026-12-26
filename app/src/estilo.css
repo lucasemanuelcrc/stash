@@ -412,3 +412,9 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 .hoje .datas + .linha:empty { display:none }
 .janela .datas li { padding:4px 0 }
 .janela [aria-label="Pastas modelo"] { padding:0 12px }
+/* blocos no lugar do que ainda está chegando */
+.esqueleto { display:block; height:11px; margin:3px 0; width:80%; border-radius:6px; background:linear-gradient(90deg, #ffffff0f 30%, #ffffff24 50%, #ffffff0f 70%) 0 0 / 300% 100%; animation:brilho 1.4s linear infinite }
+.esqueleto.capa { width:100%; height:clamp(100px,18vh,150px); border-radius:18px }
+.esqueleto.linha-curta { width:45% }
+@keyframes brilho { from { background-position:100% 0 } to { background-position:0 0 } }
+.miolo [role=status] { margin-top:22px }

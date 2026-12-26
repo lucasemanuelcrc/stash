@@ -72,6 +72,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
   const ligados = new Set(Object.values(porConta))
   const meus = (docs ?? []).filter(d => !ehComprovante(d, ligados))
   const miniaturas = useMiniaturas(docs)
+  const carregando = !docs && !erro
   const pastas = pastasDoCofre(minhasPastas, meus, pastasOcultas)
   const procurado = semAcento((busca ?? '').trim())
   const lista = meus.filter(d => (!pasta || d.area === pasta) && semAcento(d.titulo + ' ' + d.area).includes(procurado))
@@ -125,7 +126,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
       </div>
       <header>
         <h1>{pasta ?? 'Cofre'}</h1>
-        {pasta && <small className="apagado">{quantos(meus.filter(d => d.area === pasta).length)}</small>}
+        {pasta && !carregando && <small className="apagado">{quantos(meus.filter(d => d.area === pasta).length)}</small>}
       </header>
       {erro && <p role="alert">{erro}</p>}
       <div className="miolo">
@@ -136,11 +137,18 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
                 <button onClick={() => { setBusca(null); setPasta(p) }}>
                   <Icone nome="pasta" />
                   <b>{p}</b>
-                  <small className="apagado">{quantos(meus.filter(d => d.area === p).length)}</small>
+                  {carregando ? <span className="esqueleto linha-curta" aria-hidden="true" /> : <small className="apagado">{quantos(meus.filter(d => d.area === p).length)}</small>}
                 </button>
               </li>
             ))}
           </ul>
+        )}
+        {carregando && (
+          <div role="status" aria-label="Carregando os arquivos">
+            <ul className="grade" aria-hidden="true">
+              {[0, 1, 2, 3].map(i => <li key={i}><span className="esqueleto capa" /><span className="esqueleto" /><span className="esqueleto linha-curta" /></li>)}
+            </ul>
+          </div>
         )}
         {docs && !lista.length && <p className="apagado">{procurado ? 'Nada com esse nome.' : 'Nada guardado aqui ainda.'}</p>}
         {!pasta && !procurado && lista.length > 0 && <h2>Tudo no cofre</h2>}
