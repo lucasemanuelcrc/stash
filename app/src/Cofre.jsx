@@ -55,11 +55,14 @@ function Trancado({ abrir }) {
   )
 }
 
+const dia = data => new Date(`${data}T12:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
+
 function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [], validades, validar }) {
   const { docs, erro, guardar, abrir, apagar } = useDocs(desligar)
-  const [pasta, setPasta] = useState('Tudo')
-  const [busca, setBusca] = useState('')
-  const [janela, setJanela] = useState(null) // 'guardar' | 'pasta' | o documento da validade
+  const [pasta, setPasta] = useState(null) // null é o início, com todas as pastas
+  const [busca, setBusca] = useState(null) // null é a busca fechada
+  const [janela, setJanela] = useState(null) // 'guardar' | 'pastas' | o documento da validade
+  const [menu, setMenu] = useState(null) // o arquivo com o ⋯ aberto
   const [aviso, setAviso] = useState('')
 
   // comprovantes ficam em Finanças
@@ -67,13 +70,14 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
   const meus = (docs ?? []).filter(d => !ehComprovante(d, ligados))
   const miniaturas = useMiniaturas(docs)
   const pastas = pastasDoCofre(minhasPastas, meus, pastasOcultas)
-  const procurado = semAcento(busca.trim())
-  const lista = meus.filter(d => (pasta === 'Tudo' || d.area === pasta) && semAcento(d.titulo + ' ' + d.area).includes(procurado))
+  const procurado = semAcento((busca ?? '').trim())
+  const lista = meus.filter(d => (!pasta || d.area === pasta) && semAcento(d.titulo + ' ' + d.area).includes(procurado))
 
   async function criarPasta(e) {
     e.preventDefault()
     const nome = new FormData(e.currentTarget).get('pasta').trim()
     if (!nome) return
+    setAviso('')
     try {
       ok(await supabase.auth.updateUser({ data: { stash_pastas: [...new Set([...(minhasPastas ?? []), nome])] } }))
       setPasta(nome)
@@ -88,52 +92,86 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
     const ocultas = pastasOcultas.includes(nome) ? pastasOcultas.filter(p => p !== nome) : [...pastasOcultas, nome]
     try {
       ok(await supabase.auth.updateUser({ data: { stash_pastas_ocultas: ocultas } }))
-      if (ocultas.includes(pasta)) setPasta('Tudo')
     } catch {
       setAviso('Não consegui salvar. Verifique a conexão.')
     }
   }
 
+  const escolher = fazer => () => { setMenu(null); fazer() }
+
   return (
     <main className="cofre">
-      <header>
-        <h1>Cofre</h1>
-        <input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar…" aria-label="Buscar no cofre" />
-        <button className="item claro" onClick={() => setJanela('guardar')}>+ Guardar</button>
-        {trancar && <button className="item sel" onClick={trancar}>Trancar</button>}
-      </header>
-      <div className="linha filtros" role="group" aria-label="Pastas">
-        {['Tudo', ...pastas].map(x => <button key={x} className={'item ' + (x === pasta ? 'claro' : 'sel')} aria-pressed={x === pasta} onClick={() => setPasta(x)}>{x}</button>)}
-        <button className="item sel" onClick={() => { setAviso(''); setJanela('pasta') }}>+ Pasta</button>
-        <button className="item sel" onClick={() => { setAviso(''); setJanela('modelos') }}>Ocultar pastas</button>
+      <div className="barra-cofre painel" role="toolbar" aria-label="Cofre">
+        {busca !== null ? (
+          <>
+            <input type="search" autoFocus value={busca} onChange={e => setBusca(e.target.value)} onKeyDown={e => e.key === 'Escape' && setBusca(null)} placeholder={pasta ? `Buscar em ${pasta}…` : 'Buscar no cofre…'} aria-label="Buscar no cofre" />
+            <button className="item sel" onClick={() => setBusca(null)}>Fechar</button>
+          </>
+        ) : (
+          <>
+            {pasta ? <button className="item" onClick={() => setPasta(null)} aria-label="Voltar para as pastas">‹<span className="so-largo"> Pastas</span></button>
+              : <button className="item" onClick={() => setBusca('')} aria-label="Buscar no cofre"><Icone nome="busca" /><span className="so-largo">Buscar</span></button>}
+            <button className="item claro guardar" onClick={() => setJanela('guardar')}>+ Guardar{pasta && ` em ${pasta}`}</button>
+            {pasta ? <button className="item" onClick={() => setBusca('')} aria-label={'Buscar em ' + pasta}><Icone nome="busca" /></button>
+              : <button className="item" onClick={() => { setAviso(''); setJanela('pastas') }}>Pastas</button>}
+            {trancar && <button className="item" onClick={trancar} aria-label="Trancar o cofre"><Icone nome="cofre" /><span className="so-largo">Trancar</span></button>}
+          </>
+        )}
       </div>
+      <header>
+        <h1>{pasta ?? 'Cofre'}</h1>
+        {pasta && <small className="apagado">{meus.filter(d => d.area === pasta).length} arquivo(s)</small>}
+      </header>
       {erro && <p role="alert">{erro}</p>}
-      {docs && !lista.length && <p className="apagado">{procurado ? 'Nada com esse nome.' : 'Nada guardado aqui ainda.'}</p>}
-      <ul className="grade">
-        {lista.map(d => {
-          const m = miniaturas[d.id]
-          const ate = validades.find(v => v.doc === d.id)?.ate
-          const validade = ate && textoValidade(ate)
-          return (
-            <li key={d.id}>
-              <button className="mini" onClick={() => abrir(d)} aria-label={'Abrir ' + d.titulo}>
-                {m?.url ? <img src={m.url} alt="" loading="lazy" /> : <Icone nome="cofre" />}
-                {m && <em>{m.rotulo}</em>}
-              </button>
-              <b>{d.titulo}</b>
-              <small className="apagado">{d.area}</small>
-              <button className={'validade' + (validade?.alerta ? ' alerta-data' : '')} onClick={() => setJanela(d)} aria-label={'Validade de ' + d.titulo}>{validade ? validade.texto : '+ Validade'}</button>
-              <span className="linha">
-                <button className="leve" onClick={() => abrir(d, true)} aria-label={'Baixar ' + d.titulo}>Baixar</button>
-                <button className="leve" onClick={() => apagar(d)} aria-label={'Apagar ' + d.titulo}>Apagar</button>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="miolo">
+        {!pasta && !procurado && (
+          <ul className="pastas" aria-label="Pastas">
+            {pastas.map(p => (
+              <li key={p}>
+                <button onClick={() => { setBusca(null); setPasta(p) }}>
+                  <Icone nome="pasta" />
+                  <b>{p}</b>
+                  <small className="apagado">{meus.filter(d => d.area === p).length} arquivo(s)</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {docs && !lista.length && <p className="apagado">{procurado ? 'Nada com esse nome.' : 'Nada guardado aqui ainda.'}</p>}
+        {!pasta && !procurado && lista.length > 0 && <h2>Tudo no cofre</h2>}
+        <ul className="grade">
+          {lista.map(d => {
+            const m = miniaturas[d.id]
+            const ate = validades.find(v => v.doc === d.id)?.ate
+            const validade = ate && textoValidade(ate)
+            return (
+              <li key={d.id} onKeyDown={e => e.key === 'Escape' && setMenu(null)}>
+                <button className="mini" onClick={() => abrir(d)} aria-label={'Abrir ' + d.titulo}>
+                  {m?.url ? <img src={m.url} alt="" loading="lazy" /> : <Icone nome="cofre" />}
+                  {m && <em>{m.rotulo}</em>}
+                </button>
+                <button className="mais" onClick={() => setMenu(menu === d.id ? null : d.id)} aria-label={'Opções de ' + d.titulo} aria-expanded={menu === d.id}>⋯</button>
+                {menu === d.id && (
+                  <>
+                    <button className="veu" onClick={() => setMenu(null)} aria-label="Fechar opções" tabIndex={-1} />
+                    <div className="opcoes">
+                      <button autoFocus onClick={escolher(() => abrir(d))}>Abrir</button>
+                      <button onClick={escolher(() => abrir(d, true))}>Baixar</button>
+                      <button onClick={escolher(() => setJanela(d))}>{ate ? 'Mudar validade' : 'Pôr validade'}</button>
+                      <button className="apagar-arquivo" onClick={escolher(() => apagar(d))}>Apagar</button>
+                    </div>
+                  </>
+                )}
+                <b>{d.titulo}</b>
+                <small className={validade?.alerta ? 'alerta-data' : 'apagado'}>{validade ? validade.texto : pasta ? dia(d.data) : d.area}</small>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
       {janela === 'guardar' && (
         <Janela titulo="Guardar no cofre" fechar={() => setJanela(null)}>
-          <Guardar pastas={pastas} pasta={pasta === 'Tudo' ? pastas[0] : pasta} enviar={async (arquivos, campos) => { await guardar(arquivos, { ...campos, tipo: 'Documentos' }); setJanela(null) }} />
+          <Guardar pastas={pastas} pasta={pasta ?? pastas[0]} enviar={async (arquivos, campos) => { await guardar(arquivos, { ...campos, tipo: 'Documentos' }); setJanela(null) }} />
         </Janela>
       )}
       {janela?.id && (
@@ -146,22 +184,17 @@ function Aberto({ trancar, porConta, desligar, minhasPastas, pastasOcultas = [],
           </form>
         </Janela>
       )}
-      {janela === 'modelos' && (
-        <Janela titulo="Pastas modelo" fechar={() => setJanela(null)}>
-          <p className="apagado">Toque para ocultar ou mostrar. Nenhum arquivo é apagado: o que estiver numa pasta oculta continua em Tudo.</p>
+      {janela === 'pastas' && (
+        <Janela titulo="Pastas" fechar={() => setJanela(null)}>
+          <p className="apagado">Toque para ocultar ou mostrar. Nenhum arquivo é apagado: o que estiver numa pasta oculta continua em Tudo no cofre.</p>
           <div className="linha" role="group" aria-label="Pastas modelo">
             {MODELOS.map(m => <button key={m} className={'item ' + (pastasOcultas.includes(m) ? 'sel' : 'claro')} aria-pressed={!pastasOcultas.includes(m)} onClick={() => alternarModelo(m)}>{m}{pastasOcultas.includes(m) && ' · oculta'}</button>)}
           </div>
-          {aviso && <p role="alert">{aviso}</p>}
-        </Janela>
-      )}
-      {janela === 'pasta' && (
-        <Janela titulo="Nova pasta" fechar={() => setJanela(null)}>
           <form className="editar" onSubmit={criarPasta}>
-            <label>Nome da pasta<input name="pasta" required maxLength={40} placeholder="Viagem" /></label>
-            {aviso && <p role="alert">{aviso}</p>}
+            <label>Nova pasta<input name="pasta" required maxLength={40} placeholder="Viagem" /></label>
             <button className="item claro">Criar pasta</button>
           </form>
+          {aviso && <p role="alert">{aviso}</p>}
         </Janela>
       )}
     </main>
