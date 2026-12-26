@@ -7,7 +7,7 @@ import Cofre from './Cofre.jsx'
 import Financas from './Financas.jsx'
 import Ajustes from './Ajustes.jsx'
 import { supabase } from './supabase.js'
-import { excluido } from './juntar.js'
+import { excluido, recuperarCopia } from './juntar.js'
 import { confirmar } from './confirmar.js'
 import { useFinancas } from './useFinancas.js'
 import { useAgenda } from './useAgenda.js'
@@ -116,7 +116,18 @@ export default function App() {
   // qual comprovante do Cofre pagou qual conta do Wallet: itens à parte, como as fichas
   const recibos = db.itens.filter(i => i.tipo === 'recibo' && !i.apagado)
   const porConta = Object.fromEntries(recibos.map(r => [r.conta, r.doc]))
-  const desligar = doc => recibos.filter(r => r.doc === doc).forEach(excluir)
+  // validade de documento: mesmo esquema, um item à parte por documento
+  const validades = db.itens.filter(i => i.tipo === 'validade' && !i.apagado)
+  const desligar = doc => [...recibos, ...validades].filter(r => r.doc === doc).forEach(excluir)
+  function validar(doc, ate) {
+    const antes = validades.find(v => v.doc === doc.id)
+    if (!ate) return antes && excluir(antes)
+    const campos = { ate, texto: `Validade: ${doc.titulo}` }
+    if (antes) return mudar(antes.id, campos)
+    const agora = Date.now()
+    setDb(d => ({ ...d, itens: [...d.itens, { id: crypto.randomUUID(), criado: agora, mudou: agora, tipo: 'validade', doc: doc.id, arquivado: true, area: 'Cofre', ...campos }] }))
+  }
+  const recuperar = copia => setDb(d => ({ ...d, ...recuperarCopia(d, copia) }))
   function ligar(conta, doc, nome) {
     const antes = recibos.find(r => r.conta === conta)
     if (antes) return mudar(antes.id, { doc })
@@ -156,10 +167,10 @@ export default function App() {
 
       {/* as telas são vizinhas, sem hierarquia: esmaecem, sem deslizar para os lados */}
       <ViewTransition key={tela} enter="entra" exit="sai" default="none">
-      {tela === 'hoje' && <Hoje agenda={agenda} semSenha={semSenha} nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} agenda={agenda.itens ?? []} assuntos={assuntos} verDados={() => { setBarra(false); ir('sei') }} />}
+      {tela === 'hoje' && <Hoje validades={validades} agenda={agenda} semSenha={semSenha} nome={usuario?.user_metadata.stash_nome} financas={financas.dados} oculto={oculto} ativos={ativos} assuntos={assuntos} pergunta={perguntaDoDia(assuntos, fichas)} responder={responder} concluirData={concluirData} ir={ir} abrirBarra={() => setBarra(true)} verNaMente={verNaMente} />}
       {tela === 'mente' && <Mente ocultar={agenda.ocultar} daAgenda={paraMente(agenda.itens ?? [], Date.now(), t => entender(t, db.aprendido).area)} cores={usuario?.user_metadata.stash_tema} itens={ativos} foco={foco} setFoco={setFoco} mudar={mudar} arquivar={arquivar} excluir={excluir} ligados={i => relacionados(i, ativos)} />}
       {tela === 'sei' && <Sei assuntos={assuntos} responder={responder} esquecer={excluir} arquivar={arquivar} verNaMente={verNaMente} />}
-      {tela === 'cofre' && <Cofre semSenha={semSenha} minhasPastas={usuario?.user_metadata.stash_pastas} porConta={porConta} desligar={desligar} />}
+      {tela === 'cofre' && <Cofre semSenha={semSenha} minhasPastas={usuario?.user_metadata.stash_pastas} porConta={porConta} desligar={desligar} validades={validades} validar={validar} />}
       {tela === 'financas' && <Financas financas={financas} oculto={oculto} alternar={alternar} porConta={porConta} ligar={ligar} desligar={desligar} semSenha={semSenha} />}
       {tela === 'ajustes' && (
         <Ajustes
@@ -167,6 +178,7 @@ export default function App() {
           areas={[...new Set([...ativos.map(i => i.area), ...Object.keys(PALPITES)])]}
           oculto={oculto} alternar={alternar} telas={TELAS} inicio={inicio} mudarInicio={mudarInicio}
           padrao={padrao} mudarPadrao={mudarPadrao} sincronizado={sincronizado} erro={erro}
+          recuperar={recuperar} atual={db}
           copia={() => ({ itens: db.itens.filter(i => !i.apagado), aprendido: db.aprendido, km: db.km })}
         />
       )}
@@ -195,7 +207,7 @@ export default function App() {
         </nav>
       </div>
 
-      {barra && <Barra inicial={recebido} padrao={padrao} db={db} ativos={ativos} guardar={guardar} fechar={() => { setBarra(false); setRecebido('') }} verNaMente={verNaMente} />}
+      {barra && <Barra inicial={recebido} padrao={padrao} db={db} ativos={ativos} guardar={guardar} fechar={() => { setBarra(false); setRecebido('') }} verNaMente={verNaMente} agenda={agenda.itens ?? []} criarEvento={agenda.ligada ? agenda.criar : null} assuntos={assuntos} verDados={() => { setBarra(false); ir('sei') }} />}
     </>
   )
 }

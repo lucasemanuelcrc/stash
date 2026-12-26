@@ -65,6 +65,12 @@ main { animation:surgir .5s cubic-bezier(.2,1.2,.4,1) }
 .opcao { display:flex; align-items:center; gap:14px; width:100%; min-height:50px; padding:0 16px; border-radius:18px; text-align:left }
 .opcao:hover, .opcao:focus-visible { background:#ffffff12 }
 .rotulo { font-size:14px }
+.validade { align-self:flex-start; padding:2px 0; min-height:24px; border:0; background:none; font:inherit; font-size:12px; color:var(--apagado) }
+.validade.alerta-data { color:var(--rosa) }
+.cartao-lateral textarea { width:100%; resize:vertical }
+.arquivo-escolha { position:relative; display:inline-flex; align-items:center }
+.arquivo-escolha input { position:absolute; inset:0; opacity:0; cursor:pointer }
+.arquivo-escolha:focus-within { outline:2px solid var(--lavanda) }
 .respondido { display:flex; flex-direction:column; padding:4px 6px 10px }
 .respondido small { color:var(--lavanda); font-weight:600 }
 .respondido h2 { margin:4px 0 8px }

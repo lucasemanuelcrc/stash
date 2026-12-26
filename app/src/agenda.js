@@ -28,3 +28,9 @@ export function paraMente(itens, agora, areaDe) {
 // ocultar vale para a série inteira de um evento que se repete
 export const chaveDe = i => i.chave ?? i.serie ?? i.id
 export const visiveis = (itens, ocultos) => itens.filter(i => !ocultos.includes(chaveDe(i)))
+
+// evento de dia inteiro: no Google o fim é o dia seguinte ao último
+export function corpoDoEvento(titulo, inicio, fim) {
+  const dia = (t, mais = 0) => { const d = new Date(t); d.setDate(d.getDate() + mais); return d.toLocaleDateString('en-CA') }
+  return { summary: titulo, start: { date: dia(inicio) }, end: { date: dia(fim ?? inicio, 1) } }
+}

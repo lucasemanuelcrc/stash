@@ -1,12 +1,14 @@
 // Google Agenda, só leitura, pelo login oficial do Google (sem servidor). Nada é gravado no banco.
 import { useEffect, useState } from 'react'
-import { agendasMinhas, chaveDe, deEventos, deTarefas, visiveis } from './agenda.js'
+import { agendasMinhas, chaveDe, corpoDoEvento, deEventos, deTarefas, visiveis } from './agenda.js'
 import { supabase } from './supabase.js'
 
 // o ID do cliente é público (vai no código de qualquer site) e só funciona nos endereços cadastrados no Google
 const CHAVE = import.meta.env.VITE_GOOGLE_CLIENT_ID || '723263088051-h1c659c0h1c0lqemjaespgnk1sl88odf.apps.googleusercontent.com'
 const ESCOPOS = 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks.readonly'
 const DIA = 864e5
+// escrever só é pedido depois que você cria um evento pelo Stash; dali em diante a mesma autorização lê e escreve
+const ESCRITA = 'https://www.googleapis.com/auth/calendar.events'
 
 // a autorização (só leitura, cerca de 1 hora) vale para todas as abas e sai junto com o login
 const ler = () => JSON.parse(localStorage.getItem('stash-google') ?? 'null')
@@ -76,6 +78,7 @@ export function useAgenda(usuario) {
   }, [uid, minha])
 
   function conectar() {
+    const escreve = localStorage.getItem('stash-agenda-escreve') === uid
     if (!window.google) {
       carregarGoogle()
       return setAviso('O login do Google ainda está carregando. Toque de novo.')
@@ -83,10 +86,10 @@ export function useAgenda(usuario) {
     setAviso('')
     window.google.accounts.oauth2.initTokenClient({
       client_id: CHAVE,
-      scope: ESCOPOS,
+      scope: escreve ? `${ESCOPOS} ${ESCRITA}` : ESCOPOS,
       callback: r => {
         if (r.error) return setAviso('O Google não autorizou. Tente de novo.')
-        localStorage.setItem('stash-google', JSON.stringify({ uid, token: r.access_token, ate: Date.now() + (r.expires_in - 60) * 1000 }))
+        guardarToken(r, escreve && window.google.accounts.oauth2.hasGrantedAllScopes(r, ESCRITA))
         localStorage.setItem('stash-agenda', uid)
         setLigada(uid)
         atualizar(r.access_token)
@@ -95,11 +98,57 @@ export function useAgenda(usuario) {
     }).requestAccessToken({ prompt: minha ? '' : 'consent' })
   }
 
+  function guardarToken(r, escreve) {
+    localStorage.setItem('stash-google', JSON.stringify({ uid, escreve, token: r.access_token, ate: Date.now() + (r.expires_in - 60) * 1000 }))
+  }
+
+  async function enviar(token, evento) {
+    try {
+      const resposta = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(evento),
+      })
+      if (resposta.status === 401) localStorage.removeItem('stash-google')
+      if (!resposta.ok) throw new Error('google')
+      const { htmlLink } = await resposta.json()
+      atualizar(token)
+      return { link: htmlLink }
+    } catch {
+      return { erro: 'Não consegui criar o evento. Confira a agenda antes de tentar de novo.' }
+    }
+  }
+
+  // devolve o link do evento criado, ou o erro; a janela do Google só abre se não houver autorização válida
+  function criar(titulo, inicio, fim) {
+    const evento = corpoDoEvento(titulo, inicio, fim)
+    const t = ler()
+    if (t?.uid === uid && t.escreve && t.ate > Date.now()) return enviar(t.token, evento)
+    if (!window.google) {
+      carregarGoogle()
+      return Promise.resolve({ erro: 'O login do Google ainda está carregando. Toque de novo.' })
+    }
+    return new Promise(resolver => {
+      window.google.accounts.oauth2.initTokenClient({
+        client_id: CHAVE,
+        scope: `${ESCOPOS} ${ESCRITA}`,
+        callback: r => {
+          if (r.error || !window.google.accounts.oauth2.hasGrantedAllScopes(r, ESCRITA)) return resolver({ erro: 'O Google não deu permissão para criar eventos.' })
+          guardarToken(r, true)
+          localStorage.setItem('stash-agenda-escreve', uid)
+          resolver(enviar(r.access_token, evento))
+        },
+        error_callback: () => resolver({ erro: 'A janela do Google foi fechada ou bloqueada.' }),
+      }).requestAccessToken({ prompt: '' })
+    })
+  }
+
   function desconectar() {
     const t = ler()
     if (t) window.google?.accounts.oauth2.revoke(t.token)
     localStorage.removeItem('stash-google')
     localStorage.removeItem('stash-agenda')
+    localStorage.removeItem('stash-agenda-escreve')
     setLigada(null)
     setItens(null)
     setAviso('')
@@ -113,5 +162,5 @@ export function useAgenda(usuario) {
   const ocultar = item => guardarOcultos([...ocultos, chaveDe(item)].slice(-100))
   const mostrarTudo = () => guardarOcultos([])
 
-  return { temChave: !!CHAVE, ligada: minha, itens: itens && visiveis(itens, ocultos), escondidos: ocultos.length, aviso, conectar, desconectar, ocultar, mostrarTudo }
+  return { temChave: !!CHAVE, ligada: minha, itens: itens && visiveis(itens, ocultos), escondidos: ocultos.length, aviso, conectar, desconectar, criar, ocultar, mostrarTudo }
 }

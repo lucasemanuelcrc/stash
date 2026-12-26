@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, pagas, problemaNoDocumento, proximos, comprovantes, nomeDoDocumento, pastasDoCofre, ultimos } from './contas.js'
+import { aPagar, comprometido, gastoDoMes, porCategoria, lerValor, pagas, problemaNoDocumento, proximos, comprovantes, nomeDoDocumento, pastasDoCofre, ultimos, textoValidade } from './contas.js'
 
 const item = (o) => ({ kind: 'purchase', description: 'x', installment: 1, ...o })
 const f = {
@@ -79,4 +79,13 @@ test('nome do arquivo e pastas do cofre', () => {
   assert.equal(nomeDoDocumento('Exame', 'a.pdf', 1, 2), 'Exame 2')
   assert.equal(nomeDoDocumento('', '.pdf', 0, 1), 'Documento')
   assert.deepEqual(pastasDoCofre(['Viagem'], [{ area: 'Moto' }, { area: 'Projetos' }]), ['Pessoal', 'Moto', 'Saúde', 'Estudo', 'Casa', 'Viagem', 'Projetos'])
+})
+
+test('validade de documento: avisa a partir de 30 dias', () => {
+  const hoje = new Date(2026, 11, 25, 9).getTime()
+  const dia = n => new Date(2026, 11, 25 + n, 12).getTime()
+  assert.deepEqual(textoValidade(dia(-3), hoje), { texto: 'Venceu há 3 dias', alerta: true })
+  assert.equal(textoValidade(dia(0), hoje).texto, 'Vence hoje')
+  assert.equal(textoValidade(dia(30), hoje).alerta, true)
+  assert.equal(textoValidade(dia(31), hoje).alerta, false)
 })

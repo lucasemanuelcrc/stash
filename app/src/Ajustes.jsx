@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from './supabase.js'
-import { resumo } from './juntar.js'
+import { lerCopia, quantosVoltam, resumo } from './juntar.js'
 import { confirmar } from './confirmar.js'
 import Janela from './Janela.jsx'
 import { PedirSenha } from './Cofre.jsx'
@@ -9,7 +9,7 @@ import { TEMAS, temaDe } from './cores.js'
 
 const CORES = [['lavanda', 'Lavanda'], ['rosa', 'Rosa']]
 
-export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei, semSenha, mudarTranca, agenda }) {
+export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, excluir, oculto, alternar, telas, inicio, mudarInicio, padrao, mudarPadrao, sincronizado, erro, copia, abrirSei, semSenha, mudarTranca, agenda, atual, recuperar }) {
   const [janela, setJanela] = useState(null)
   const [aviso, setAviso] = useState('')
   const foto = useFoto(usuario?.id)
@@ -39,6 +39,19 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
     a.download = `stash-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  async function trazer(e) {
+    const [arquivo] = e.target.files
+    e.target.value = ''
+    if (!arquivo) return
+    const copia = arquivo.size < 5e6 ? lerCopia(await arquivo.text()) : null
+    if (!copia) return setAviso('Esse arquivo não é uma cópia do Stash.')
+    const voltam = quantosVoltam(atual.itens, copia).length
+    if (!voltam) return setAviso('Nada a trazer: tudo que está na cópia já está aqui.')
+    if (!(await confirmar('Trazer de volta?', `${voltam} registro(s) que sumiram ou foram excluídos vão voltar. O que você tem hoje não muda.`, 'Trazer', '<path d="M4 12a8 8 0 1 0 3-6M4 4v5h5"/>'))) return
+    recuperar(copia)
+    setAviso(`${voltam} registro(s) de volta.`)
   }
 
   const apagar = async i => (await confirmar('Excluir de vez?', `“${i.texto.slice(0, 120)}” será apagado. Não dá para desfazer.`, 'Excluir')) && excluir(i)
@@ -89,6 +102,9 @@ export default function Ajustes({ usuario, itens, areas, arquivados, restaurar, 
         <section className="cartao">
           <small>SEUS DADOS</small>
           <div className="lin"><span>Cópia dos pensamentos</span><button className="leve" onClick={baixar}>Baixar</button></div>
+          <label className="lin">Trazer de uma cópia
+            <span className="leve arquivo-escolha">Escolher<input type="file" accept="application/json,.json" onChange={trazer} /></span>
+          </label>
           <div className="lin"><span>O que sei de você</span><button className="leve" onClick={abrirSei}>Ver</button></div>
           <div className="lin"><span>Arquivados</span><button className="leve" onClick={() => setJanela('arquivados')}>Ver {arquivados.length}</button></div>
           <div className="lin"><span>Guardado em</span><span>{usuario ? 'nuvem e navegador' : 'só neste navegador'}</span></div>

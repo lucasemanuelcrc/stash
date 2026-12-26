@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { link, porExtenso } from './entender.js'
+import { PALPITES, link, porExtenso } from './entender.js'
 import { corDaArea } from './cores.js'
 import { escolher } from './mente.js'
 import { confirmar } from './confirmar.js'
@@ -56,12 +56,14 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, excluir, 
   const versaoAgenda = daAgenda.map(i => i.id + i.area + i.texto).join()
   const [aberta, setAberta] = useState(null)
   const [vendoResto, setVendoResto] = useState(false)
+  const [editando, setEditando] = useState(null) // id do pensamento em edição
   const visao = escolher(todos, item?.area ?? aberta, foco)
   const versaoVisao = [visao.modo, visao.area, visao.resto.length, ...visao.itens.map(i => i.id)].join()
   const voltar = () => { setVendoResto(false); setAberta(null); setFoco(null) }
 
   // quem chega por busca ou pelo Hoje continua na área do pensamento depois de fechar o cartão
   useEffect(() => {
+    setEditando(null)
     if (item) { setAberta(item.area); setVendoResto(false) }
   }, [foco])
 
@@ -317,7 +319,10 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, excluir, 
           </div>
         </aside>
       )}
-      {item && !item.google && (
+      {item && !item.google && editando === item.id && (
+        <Editar key={item.id} item={item} areas={[...new Set([...itens.map(i => i.area), ...Object.keys(PALPITES)])]} cancelar={() => setEditando(null)} salvar={campos => { mudar(item.id, campos); setAberta(campos.area); setEditando(null) }} />
+      )}
+      {item && !item.google && editando !== item.id && (
         <aside className="cartao-lateral painel" aria-live="polite">
           <small>{item.area}</small>
           <h2>{item.texto}</h2>
@@ -332,6 +337,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, excluir, 
           {endereco && <p><a href={endereco} target="_blank" rel="noreferrer">Abrir o link</a></p>}
           <div className="linha">
             <button className="item claro" disabled={item.forca >= 3} onClick={() => mudar(item.id, { forca: item.forca + 1, alimentado: Date.now() })}>Alimentar</button>
+            <button className="item sel" onClick={() => setEditando(item.id)}>Editar</button>
             <button className="item sel" onClick={() => { arquivar(item); setFoco(null) }}>Arquivar</button>
             <button className="item sel" onClick={() => apagar(item, excluir, () => setFoco(null))}>Excluir</button>
             <button className="item sel" onClick={() => setFoco(null)}>Fechar</button>
@@ -339,6 +345,35 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, excluir, 
         </aside>
       )}
     </main>
+  )
+}
+
+function Editar({ item, areas, salvar, cancelar }) {
+  const [area, setArea] = useState(item.area)
+  function enviar(e) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const texto = f.get('texto').trim()
+    const destino = area === '' ? f.get('nova').trim() : area
+    if (!texto || !destino) return
+    // o link guardado só muda se o texto novo trouxer outro
+    salvar({ texto, area: destino, original: link(texto) ? texto : item.original })
+  }
+  return (
+    <aside className="cartao-lateral painel">
+      <form className="editar" onSubmit={enviar}>
+        <label>Pensamento<textarea name="texto" rows={4} required maxLength={3000} defaultValue={item.texto} autoFocus /></label>
+        <label>Área<select value={area} onChange={e => setArea(e.target.value)}>
+          {areas.map(a => <option key={a}>{a}</option>)}
+          <option value="">Outra área…</option>
+        </select></label>
+        {area === '' && <label>Nome da área<input name="nova" required maxLength={40} /></label>}
+        <div className="linha">
+          <button className="item claro">Salvar</button>
+          <button type="button" className="item sel" onClick={cancelar}>Cancelar</button>
+        </div>
+      </form>
+    </aside>
   )
 }
 

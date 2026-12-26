@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Janela from './Janela.jsx'
-import { aPagar, hoje } from './contas.js'
+import { aPagar, hoje, textoValidade } from './contas.js'
 import { daSemana } from './entender.js'
 import { dinheiro, diaMes } from './Financas.jsx'
 import { Resposta } from './Sei.jsx'
@@ -19,7 +19,7 @@ function Cartao({ rotulo, titulo, detalhe, children, repetido }) {
   )
 }
 
-export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunta, responder, concluirData, semSenha, agenda, ir, abrirBarra, verNaMente }) {
+export default function Hoje({ validades = [], nome, financas, oculto, ativos, assuntos, pergunta, responder, concluirData, semSenha, agenda, ir, abrirBarra, verNaMente }) {
   const hora = new Date().getHours()
   const semana = daSemana(ativos)
   const inicioDoDia = new Date().setHours(0, 0, 0, 0)
@@ -44,7 +44,8 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
   const quandoCurto = i => dia(i.prazo, Math.abs(i.prazo - Date.now()) < SEMANA ? { weekday: 'short', day: 'numeric' } : { day: '2-digit', month: '2-digit' }).replace('.', '') + (i.fim ? `–${new Date(i.fim).getDate()}` : '')
   const esquecido = ativos.filter(i => Date.now() - i.criado > SEMANA).sort((a, b) => a.criado - b.criado)[0]
   // o aviso mais urgente; contas já aparecem no cartão de fatura
-  const aviso = assuntos.filter(a => a.id !== 'contas').flatMap(a => a.linhas.filter(l => l.alerta).map(l => ({ nome: a.nome, texto: l.texto })))[0]
+  const documento = validades.filter(v => textoValidade(v.ate).alerta).sort((a, b) => a.ate - b.ate)[0]
+  const aviso = documento ? { nome: 'Cofre', texto: `${textoValidade(documento.ate).texto}: ${documento.texto.replace('Validade: ', '')}`, tela: 'cofre' } : assuntos.filter(a => a.id !== 'contas').flatMap(a => a.linhas.filter(l => l.alerta).map(l => ({ nome: a.nome, texto: l.texto })))[0]
   const ativosAssuntos = assuntos.filter(a => a.ativo).length
 
   // atrasada ou vencendo em até 7 dias
@@ -70,7 +71,7 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
             <Cartao rotulo="DATAS" titulo="Nada marcado" detalhe="Escreva “sexta” ou “dia 10” ao guardar." />
           )}
 
-          {pergunta ? (
+          {pergunta && !documento ? (
             <Cartao rotulo={`UMA PERGUNTA · ${pergunta.assunto.nome.toUpperCase()}`} titulo={pergunta.campo.pergunta} detalhe={pergunta.assunto.v(pergunta.campo.id) !== null ? `Último: ${pergunta.assunto.v(pergunta.campo.id).toLocaleString('pt-BR')}` : null}>
               <Resposta key={pergunta.assunto.id + pergunta.campo.id} campo={pergunta.campo} rotulo={pergunta.campo.pergunta} salvar={valor => responder(pergunta.assunto, pergunta.campo, { valor })} />
               <div className="linha">
@@ -80,7 +81,7 @@ export default function Hoje({ nome, financas, oculto, ativos, assuntos, pergunt
             </Cartao>
           ) : (
             <Cartao rotulo={aviso ? `AVISO · ${aviso.nome.toUpperCase()}` : 'O QUE SEI DE VOCÊ'} titulo={aviso ? aviso.texto : ativosAssuntos ? `${ativosAssuntos} assunto(s) acompanhado(s)` : 'Ainda nada'}>
-              <button className="leve" onClick={() => ir('sei')}>Ver o que sei</button>
+              <button className="leve" onClick={() => ir(aviso?.tela ?? 'sei')}>{aviso?.tela ? 'Ir ao cofre' : 'Ver o que sei'}</button>
             </Cartao>
           )}
 

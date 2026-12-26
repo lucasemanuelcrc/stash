@@ -61,7 +61,7 @@ npm run build
 
 ## Privacidade e segurança
 
-- A Google Agenda, se conectada, é só lida: os eventos aparecem na tela e não são gravados no banco.
+- A Google Agenda, se conectada, é lida: os eventos aparecem na tela e não são gravados no banco. O Stash só escreve nela quando você toca em **Criar na Google Agenda**, depois de autorizar no Google.
 - Cada pessoa só enxerga os próprios registros e arquivos (Row Level Security).
 - O Stash **apenas lê** os dados financeiros; nunca grava no Wallet.
 - Os arquivos do Cofre ficam em um bucket privado e abrem por link temporário.

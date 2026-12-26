@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { agendasMinhas, deEventos, deTarefas, paraMente, chaveDe, visiveis } from './agenda.js'
+import { agendasMinhas, deEventos, deTarefas, paraMente, chaveDe, visiveis, corpoDoEvento } from './agenda.js'
 
 test('agenda: fica o que é meu; feriado, aniversário e cancelado saem', () => {
   const agendas = [{ id: 'eu@x.com', accessRole: 'owner' }, { id: 'pt.brazilian#holiday@group.v.calendar.google.com', accessRole: 'reader' }, { id: 'addressbook#contacts@group.v.calendar.google.com', accessRole: 'owner' }, { id: 'time', accessRole: 'reader' }]
@@ -28,4 +28,10 @@ test('ocultar: some o evento, e a repetição inteira', () => {
   const lista = [{ id: 'a', serie: 's' }, { id: 'b', serie: 's' }, { id: 'c' }, { id: 'd' }]
   assert.deepEqual(visiveis(lista, ['s', 'c']).map(i => i.id), ['d'])
   assert.equal(chaveDe({ id: 'g:a', chave: 's' }), 's')
+})
+
+test('evento de dia inteiro termina no dia seguinte, inclusive na virada do ano', () => {
+  const dia = (a, m, d) => new Date(a, m, d, 12).getTime()
+  assert.deepEqual(corpoDoEvento('revisão', dia(2026, 11, 31), null), { summary: 'revisão', start: { date: '2026-12-31' }, end: { date: '2027-01-01' } })
+  assert.equal(corpoDoEvento('viagem', dia(2027, 0, 2), dia(2027, 0, 5)).end.date, '2027-01-06')
 })

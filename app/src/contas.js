@@ -162,3 +162,10 @@ export function comprovantes(quitadas, docs, porConta) {
   const linhas = [...contas, ...soltos].sort((a, b) => b.data.localeCompare(a.data))
   return Object.entries(Object.groupBy(linhas, l => l.data.slice(0, 7)))
 }
+
+// validade de documento do Cofre; avisa a partir de 30 dias antes
+export function textoValidade(ate, agora = Date.now()) {
+  const n = Math.round((new Date(ate).setHours(12, 0, 0, 0) - new Date(agora).setHours(12, 0, 0, 0)) / 864e5)
+  const texto = n < -1 ? `Venceu há ${-n} dias` : n === -1 ? 'Venceu ontem' : n === 0 ? 'Vence hoje' : n === 1 ? 'Vence amanhã' : n <= 30 ? `Vence em ${n} dias` : `Vale até ${new Date(ate).toLocaleDateString('pt-BR')}`
+  return { texto, alerta: n <= 30 }
+}

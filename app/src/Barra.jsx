@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { PALPITES, entender, porExtenso, quando, semAcento } from './entender.js'
+import { PALPITES, entender, limpar, porExtenso, quando, semAcento } from './entender.js'
 import Icone from './Icone.jsx'
 import { ePergunta, responder } from './assistente.js'
 
 const Fala = window.SpeechRecognition || window.webkitSpeechRecognition
 
-export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, verNaMente, agenda, assuntos, verDados }) {
+export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, verNaMente, agenda, assuntos, verDados, criarEvento }) {
   const [texto, setTexto] = useState(inicial)
   // o que veio de outro app já mostra as áreas para escolher com um toque
   const [duvida, setDuvida] = useState(() => inicial ? entender(inicial, db.aprendido) : null)
@@ -13,6 +13,8 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
   const [feito, setFeito] = useState(null)
   const [aviso, setAviso] = useState('')
   const [semData, setSemData] = useState(false)
+  const [criado, setCriado] = useState(null) // o que o Google respondeu ao criar um evento
+  const [criando, setCriando] = useState(false)
   const caixa = useRef(null)
   const voz = useRef(null)
 
@@ -50,6 +52,17 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
     else setDuvida(r)
   }
 
+  async function naAgenda(inicio, fim) {
+    setCriando(true)
+    setAviso('')
+    const r = await criarEvento(limpar(t), inicio, fim)
+    setCriando(false)
+    if (r.erro) return setAviso(r.erro)
+    setCriado(r.link)
+    setTexto('')
+    caixa.current?.querySelector('input').focus() // o botão some e o foco se perderia
+  }
+
   function ouvir() {
     if (!Fala) return setAviso('Este navegador não reconhece voz. No Chrome costuma funcionar.')
     voz.current?.abort()
@@ -70,17 +83,21 @@ export default function Barra({ inicial, padrao, db, ativos, guardar, fechar, ve
   return (
     <dialog ref={caixa} className="comando painel" aria-label="Guardar ou buscar" onClose={fechar} onClick={e => e.target === caixa.current && fechar()}>
       <form className="entrada" onSubmit={enviar}>
-        <input autoFocus maxLength={3000} className="serif" aria-label="No que está pensando?" placeholder="No que está pensando?" value={texto} onChange={e => { setTexto(e.target.value); setDuvida(null); setFeito(null); setSemData(false) }} />
+        <input autoFocus maxLength={3000} className="serif" aria-label="No que está pensando?" placeholder="No que está pensando?" value={texto} onChange={e => { setTexto(e.target.value); setDuvida(null); setFeito(null); setSemData(false); setCriado(null) }} />
         <button type="button" className="ponto" data-dica="Falar" data-lado="esquerda" aria-label="Falar em vez de digitar" onClick={ouvir}><Icone nome="mic" /></button>
       </form>
 
       <div className="corpo" aria-live="polite">
         {aviso && <p className="apagado">{aviso}</p>}
 
+        {criado && <p className="data-lida"><span>Criado na Google Agenda</span><a href={criado} target="_blank" rel="noreferrer">Abrir</a></p>}
+
         {data && !feito && (
           <p className="data-lida">
             <span>{semData ? 'Sem data' : porExtenso(data.inicio, data.fim)}</span>
             <button type="button" className="leve" onClick={() => setSemData(!semData)}>{semData ? 'Usar a data' : 'Tirar data'}</button>
+            {/* cria só o evento: se também guardasse aqui, a data apareceria duas vezes no Hoje */}
+            {criarEvento && !semData && !resposta && <button type="button" className="leve" disabled={criando} onClick={() => naAgenda(data.inicio, data.fim)}>{criando ? 'Criando…' : 'Criar na Google Agenda'}</button>}
           </p>
         )}
 

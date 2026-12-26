@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from './supabase.js'
 import { Captcha, captcha } from './Entrar.jsx'
-import { ehComprovante, pastasDoCofre } from './contas.js'
+import { ehComprovante, pastasDoCofre, textoValidade } from './contas.js'
 import { semAcento } from './entender.js'
 import Icone from './Icone.jsx'
 import Janela from './Janela.jsx'
@@ -55,11 +55,11 @@ function Trancado({ abrir }) {
   )
 }
 
-function Aberto({ trancar, porConta, desligar, minhasPastas }) {
+function Aberto({ trancar, porConta, desligar, minhasPastas, validades, validar }) {
   const { docs, erro, guardar, abrir, apagar } = useDocs(desligar)
   const [pasta, setPasta] = useState('Tudo')
   const [busca, setBusca] = useState('')
-  const [janela, setJanela] = useState(null) // 'guardar' | 'pasta'
+  const [janela, setJanela] = useState(null) // 'guardar' | 'pasta' | o documento da validade
   const [aviso, setAviso] = useState('')
 
   // comprovantes ficam em Finanças
@@ -100,6 +100,8 @@ function Aberto({ trancar, porConta, desligar, minhasPastas }) {
       <ul className="grade">
         {lista.map(d => {
           const m = miniaturas[d.id]
+          const ate = validades.find(v => v.doc === d.id)?.ate
+          const validade = ate && textoValidade(ate)
           return (
             <li key={d.id}>
               <button className="mini" onClick={() => abrir(d)} aria-label={'Abrir ' + d.titulo}>
@@ -108,6 +110,7 @@ function Aberto({ trancar, porConta, desligar, minhasPastas }) {
               </button>
               <b>{d.titulo}</b>
               <small className="apagado">{d.area}</small>
+              <button className={'validade' + (validade?.alerta ? ' alerta-data' : '')} onClick={() => setJanela(d)} aria-label={'Validade de ' + d.titulo}>{validade ? validade.texto : '+ Validade'}</button>
               <span className="linha">
                 <button className="leve" onClick={() => abrir(d, true)} aria-label={'Baixar ' + d.titulo}>Baixar</button>
                 <button className="leve" onClick={() => apagar(d)} aria-label={'Apagar ' + d.titulo}>Apagar</button>
@@ -119,6 +122,16 @@ function Aberto({ trancar, porConta, desligar, minhasPastas }) {
       {janela === 'guardar' && (
         <Janela titulo="Guardar no cofre" fechar={() => setJanela(null)}>
           <Guardar pastas={pastas} pasta={pasta === 'Tudo' ? pastas[0] : pasta} enviar={async (arquivos, campos) => { await guardar(arquivos, { ...campos, tipo: 'Documentos' }); setJanela(null) }} />
+        </Janela>
+      )}
+      {janela?.id && (
+        <Janela titulo="Validade" fechar={() => setJanela(null)}>
+          <form className="editar" onSubmit={e => { e.preventDefault(); validar(janela, new Date(`${new FormData(e.currentTarget).get('ate')}T12:00`).getTime()); setJanela(null) }}>
+            <p className="apagado">{janela.titulo}. O Hoje avisa 30 dias antes.</p>
+            <label>Vence em<input name="ate" type="date" required min="2000-01-01" defaultValue={validades.find(v => v.doc === janela.id) ? new Date(validades.find(v => v.doc === janela.id).ate).toLocaleDateString('en-CA') : ''} /></label>
+            <button className="item claro">Salvar</button>
+            {validades.some(v => v.doc === janela.id) && <button type="button" className="item sel" onClick={() => { validar(janela, null); setJanela(null) }}>Tirar validade</button>}
+          </form>
         </Janela>
       )}
       {janela === 'pasta' && (
