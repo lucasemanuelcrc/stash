@@ -33,6 +33,14 @@ export function Captcha() {
   return <div ref={caixa} />
 }
 
+// o que a barra faz de verdade, com situações que quase todo mundo tem
+const EXEMPLOS = [
+  ['consulta no dentista dia 15', 'guarda em Saúde, com a data no Hoje'],
+  ['o que tenho essa semana?', 'junta suas datas e a agenda da semana'],
+  ['pagar o aluguel dia 10', 'guarda em Dinheiro, com a data no Hoje'],
+  ['o que preciso comprar?', 'mostra o que está para comprar'],
+]
+
 function Formulario() {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -54,16 +62,27 @@ function Formulario() {
   }
 
   return (
-    <main className="trancado">
-      <h1>Que bom te ver.</h1>
-      <p className="apagado">Entre com a mesma conta do Wallet.</p>
-      <form className="entrar painel" onSubmit={entrar}>
-        <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
-        <label>Senha<input name="senha" type="password" required autoComplete="current-password" /></label>
-        {captcha && <Captcha key={tentativa} />}
-        {erro && <p role="alert">{erro}</p>}
-        <button className="item claro" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
-      </form>
+    <main className="porta">
+      <section className="porta-texto">
+        <h1>Sua <em>segunda mente.</em></h1>
+        <p>Escreva do seu jeito. O Stash guarda no lugar certo e responde depois.</p>
+        <ul className="exemplos" aria-label="Exemplos do que escrever">
+          {EXEMPLOS.map(([frase, destino], i) => (
+            <li key={frase} style={{ animationDelay: i * 4 + 's' }}><q className="serif">{frase}</q><small>→ {destino}</small></li>
+          ))}
+        </ul>
+      </section>
+      <section className="porta-login">
+        <h2>Que bom te ver.</h2>
+        <p>Entre com a mesma conta do Wallet.</p>
+        <form className="entrar painel" onSubmit={entrar}>
+          <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
+          <label>Senha<input name="senha" type="password" required autoComplete="current-password" /></label>
+          {captcha && <Captcha key={tentativa} />}
+          {erro && <p role="alert">{erro}</p>}
+          <button className="item claro" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
+        </form>
+      </section>
     </main>
   )
 }
@@ -84,7 +103,7 @@ export default function Portao({ children }) {
       <>
         <div className="luz um" />
         <div className="luz dois" />
-        <span className="marca serif">stash<i aria-hidden="true" /></span>
+        <span className="marca na-porta serif">stash<i aria-hidden="true" /></span>
         <Formulario />
       </>
     )

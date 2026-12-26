@@ -419,3 +419,27 @@ option:checked:focus-visible { box-shadow:inset 0 0 0 2px var(--fundo) }
 @keyframes brilho { from { background-position:100% 0 } to { background-position:0 0 } }
 .miolo [role=status] { margin-top:22px }
 .janela .destino { padding:12px 12px 0 }
+
+/* tela de login: o que é o Stash de um lado, a entrada do outro */
+.marca.na-porta { left:40px; right:auto }
+.porta { min-height:100vh; display:grid; grid-template-columns:minmax(0, 560px) 380px; justify-content:center; align-content:center; align-items:center; gap:88px; padding:96px 32px 40px }
+.porta-texto h1 { font-size:clamp(36px, 3.8vw, 54px) }
+.porta-texto > p { margin:12px 0 26px; color:var(--apagado); font-size:18px }
+.porta-login h2 { font-size:34px; margin-bottom:4px }
+.porta-login > p { margin:0 0 16px; color:var(--apagado) }
+.porta-login .entrar { width:100% }
+/* os exemplos se revezam no mesmo card; com o mouse em cima, param para ler */
+.exemplos { display:grid; margin:0; padding:16px 18px; list-style:none; border:1px solid var(--borda); border-radius:26px; background:var(--vidro) }
+.exemplos li { grid-area:1/1; opacity:0; animation:vez 16s infinite }
+.exemplos:hover li { animation-play-state:paused }
+.exemplos q { display:block; font-size:21px }
+.exemplos small { display:block; margin-top:8px; font-size:14px; color:var(--lavanda) }
+@keyframes vez { 0% { opacity:0; transform:translateY(6px) } 3%, 22% { opacity:1; transform:none } 25%, 100% { opacity:0 } }
+@media (prefers-reduced-motion:reduce) { .exemplos li { animation:none } .exemplos li:first-child { opacity:1 } }
+@media (max-width:760px) {
+  .marca.na-porta { display:block; position:absolute; left:20px; top:20px; bottom:auto; font-size:28px }
+  .porta { grid-template-columns:minmax(0, 420px); gap:30px; padding:80px 16px 32px; align-content:start }
+  .porta-login { order:-1 }
+  .porta-login h2, .porta-texto h1 { font-size:30px }
+  .porta-texto > p { margin:8px 0 16px; font-size:16px }
+}
