@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { link, porExtenso } from './entender.js'
 import { corDaArea } from './cores.js'
 import { escolher } from './mente.js'
+import { confirmar } from './confirmar.js'
 
 const VELHA = 14 * 864e5
 
@@ -38,7 +39,13 @@ function montar(antes, visao, todos, cores) {
   return { nos, elos, recentrar: antes.modo !== visao.modo || antes.area !== visao.area, modo: visao.modo, area: visao.area }
 }
 
-export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, cores, daAgenda, ocultar }) {
+const apagar = async (i, excluir, depois) => {
+  if (!(await confirmar('Excluir de vez?', `“${i.texto.slice(0, 120)}” será apagado. Não dá para desfazer.`, 'Excluir'))) return
+  excluir(i)
+  depois()
+}
+
+export default function Mente({ itens, foco, setFoco, mudar, arquivar, excluir, ligados, cores, daAgenda, ocultar }) {
   const tela = useRef(null)
   const grafo = useRef({ nos: [], elos: [] })
   const focoRef = useRef(foco)
@@ -326,6 +333,7 @@ export default function Mente({ itens, foco, setFoco, mudar, arquivar, ligados, 
           <div className="linha">
             <button className="item claro" disabled={item.forca >= 3} onClick={() => mudar(item.id, { forca: item.forca + 1, alimentado: Date.now() })}>Alimentar</button>
             <button className="item sel" onClick={() => { arquivar(item); setFoco(null) }}>Arquivar</button>
+            <button className="item sel" onClick={() => apagar(item, excluir, () => setFoco(null))}>Excluir</button>
             <button className="item sel" onClick={() => setFoco(null)}>Fechar</button>
           </div>
         </aside>
